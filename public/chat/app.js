@@ -763,16 +763,19 @@ function openSwitchAccountSheet() {
       };
 
       // 删除当前账号并清空该号全部聊天记录与人设
-      $('#acc-delete-cur-btn').onclick = () => {
+      $('#acc-delete-cur-btn').onclick = async () => {
         if (S.accounts.length <= 1) {
           toast('当前为唯一账号，无法删除');
           return;
         }
 
         const curNick = S.account.nickname || S.account.username;
-        const confirmed = confirm(
-          `【确定删除当前账号吗？】\n\n账号「${curNick}」一旦删除，该账号下的所有聊天记录与人设资料将被同时永久清空，且无法恢复！`
-        );
+        const confirmed = await appConfirm({
+          title: '删除当前账号',
+          text: `账号「${curNick}」一旦删除，该账号下的所有聊天记录与人设资料将被同时永久清空，且无法恢复！`,
+          okText: '永久删除',
+          danger: true
+        });
         if (!confirmed) return;
 
         const delUid = S.curUid;
@@ -927,6 +930,41 @@ function openSheet(cfg) {
   });
   if (cfg.after) cfg.after(sheet);
 }
+/* ================= 卡片式确认弹窗（替代原生 confirm 的全局统一组件） ================= */
+/* 用法：const ok = await appConfirm({ title, text, okText, danger }); */
+function appConfirm(opts) {
+  return new Promise(resolve => {
+    const { title, text, okText = '好', cancelText = '取消', danger = false } = opts || {};
+    const old = $('#app-confirm-mask');
+    if (old) old.remove();
+
+    const mask = document.createElement('div');
+    mask.className = 'acx-mask';
+    mask.id = 'app-confirm-mask';
+    mask.innerHTML = `
+      <div class="acx-card">
+        ${title ? `<div class="acx-title">${esc(title)}</div>` : ''}
+        ${text ? `<div class="acx-text">${esc(text).replace(/\n/g, '<br>')}</div>` : ''}
+        <div class="acx-btns">
+          <button class="acx-btn acx-cancel">${esc(cancelText)}</button>
+          <button class="acx-btn acx-ok ${danger ? 'is-danger' : ''}">${esc(okText)}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(mask);
+    requestAnimationFrame(() => mask.classList.add('show'));
+
+    const close = (val) => {
+      mask.classList.remove('show');
+      setTimeout(() => mask.remove(), 200);
+      resolve(val);
+    };
+    mask.querySelector('.acx-cancel').onclick = () => close(false);
+    mask.querySelector('.acx-ok').onclick = () => close(true);
+    mask.onclick = e => { if (e.target === mask) close(false); };
+  });
+}
+
 function closeSheet() { $('#sheet-wrap').classList.add('hidden'); }
 
 /* ---------------- 全屏独立子页面管理（面具、钱包、收藏、聊天设置等完整单开页面） ---------------- */
@@ -1377,8 +1415,13 @@ function personaEditor(p, isNew, backFn) {
         toast(isNew ? '已经加进来了 ♡' : '保存好了 ♡');
       };
       const del = $('#pe-del');
-      if (del) del.onclick = () => {
-        if (!confirm('确定删除这个人设及其对话记录吗？')) return;
+      if (del) del.onclick = async () => {
+        if (!(await appConfirm({
+          title: '删除这个人设',
+          text: '删除后 TA 及其对话记录都会消失，无法恢复。',
+          okText: '删除',
+          danger: true
+        }))) return;
         S.personas = S.personas.filter(x => x.id !== p.id);
         delete S.chats[p.id];
         savePersonas(); saveChats(); persist();
@@ -1529,66 +1572,77 @@ function openProfile(pid, backFn) {
   if (!p) return;
   const d = displayOf(p);
 
-  // 人物介绍信息（去掉温度与拍一拍，新增喜好 / 性格）
-  const infoRows = [
-    ['微信号', p.wxid || '未设置'],
-    p.remark ? ['备注', p.remark] : null,
-    p.sign ? ['个性签名', p.sign] : null,
-    p.koreanQuote ? ['背景心语', p.koreanQuote] : null,
-    p.likes ? ['喜好', p.likes] : null,
-    p.personality ? ['性格', p.personality] : null
-  ].filter(Boolean);
-
-  let rows = '';
-  infoRows.forEach(([k, v]) => rows += `
-    <div class="stamp-info-row">
-      <span class="stamp-info-key">${esc(k)}</span>
-      <span class="stamp-info-val">${esc(v)}</span>
-    </div>
-  `);
-  if (p.prompt) rows += `
-    <div class="stamp-info-row stamp-info-block">
-      <span class="stamp-info-key">人设</span>
-      <span class="stamp-info-val stamp-pre">${esc(p.prompt)}</span>
-    </div>
-  `;
-
-  const style = getCardStyle(pid);
-  const dots = CARD_STYLES.map(s =>
-    `<button class="card-style-dot ${s === style ? 'active' : ''}" data-style="${s}" title="${cardStyleName(s)}"></button>`
-  ).join('');
-
+  // 微信风格资料页：大头像组合卡 + 昵称/微信号/地区 + 设置组 + 操作大按钮
   openSubpage({
-    title: '邮票名片',
+    title: '',
     onBack: backFn || closeSubpage,
+    bodyCls: 'wx-profile-body',
     bodyHtml: `
-      <div id="pf-card-mount">${renderCardHTML(style, p, d, rows)}</div>
-
-      <!-- 卡片款式切换圆点 -->
-      <div class="card-style-picker">
-        ${dots}
-        <span class="card-style-name" id="pf-style-name">${cardStyleName(style)}</span>
+      <div class="wxp-top-card">
+        <div class="wxp-cover" ${p.topBg ? `style="background-image:url('${p.topBg}')"` : ''}>
+          <img class="wxp-avatar" src="${esc(p.avatar || '')}" onerror="this.classList.add('is-empty')">
+          <div class="wxp-id-block">
+            <div class="wxp-name">${esc(d.name)}</div>
+            <div class="wxp-meta">微信号：${esc(p.wxid || '未设置')}</div>
+          </div>
+        </div>
       </div>
 
-      <div style="display:flex;gap:10px;margin-top:12px;">
-        <button class="wal-act" id="pf-chat" style="flex:1;">发消息</button>
-        <button class="wal-act" id="pf-edit" style="flex:1;">编辑卡片</button>
+      ${(d.name !== p.name || p.sign) ? `
+      <div class="wxp-group">
+        ${d.name !== p.name ? `
+        <div class="wxp-item">
+          <div class="wxp-item-main"><div class="wxp-item-title">备注名</div></div>
+          <div class="wxp-item-val">${esc(d.name)}</div>
+        </div>` : ''}
+        ${p.sign ? `
+        <div class="wxp-item">
+          <div class="wxp-item-main">
+            <div class="wxp-item-title">个性签名</div>
+            <div class="wxp-item-sub">${esc(p.sign)}</div>
+          </div>
+        </div>` : ''}
+      </div>` : ''}
+
+      <div class="wxp-group">
+        <div class="wxp-item wxp-item-tap" id="wp-moments">
+          <div class="wxp-item-main"><div class="wxp-item-title">朋友圈</div></div>
+          <div class="wxp-item-arrow">›</div>
+        </div>
       </div>
+
+      <div class="wxp-group">
+        <div class="wxp-action" id="wp-chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.8c0 4-3.6 7.2-8 7.2-1 0-2-.16-2.9-.45L5 20.2l1.2-3.3A6.9 6.9 0 0 1 4 11.8C4 7.8 7.6 4.6 12 4.6s8 3.2 8 7.2Z"/></svg>
+          <span>发消息</span>
+        </div>
+        <div class="wxp-action" id="wp-voice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M17 8.5l4 4M21 8.5l-4 4"/></svg>
+          <span>删除联系人</span>
+        </div>
+      </div>
+
+      <div style="height:24px;"></div>
     `,
     onMount() {
-      $('#pf-chat').onclick = () => { closeSubpage(); openChat(pid); };
-      $('#pf-edit').onclick = () => { cardEditor(p, () => openProfile(pid, backFn)); };
-
-      // 款式切换
-      document.querySelectorAll('.card-style-dot').forEach(btn => {
-        btn.onclick = () => {
-          const s = btn.dataset.style;
-          setCardStyle(pid, s);
-          document.querySelectorAll('.card-style-dot').forEach(b => b.classList.toggle('active', b === btn));
-          $('#pf-style-name').textContent = cardStyleName(s);
-          $('#pf-card-mount').innerHTML = renderCardHTML(s, p, d, rows);
-        };
-      });
+      $('#wp-chat').onclick = () => { closeSubpage(); openChat(pid); };
+      // 删除联系人（与设置页删除好友同逻辑）
+      $('#wp-voice').onclick = async () => {
+        if (!(await appConfirm({
+          title: `删除 ${displayOf(p).name}`,
+          text: '删除后 TA 从通讯录和聊天列表消失（聊天记录保留）。你可以在密友页搜 TA 的微信号重新添加；TA 也可能自己申请把好友加回来。',
+          okText: '删除联系人',
+          danger: true
+        }))) return;
+        p.deleted = true;
+        p.reAddPending = false;
+        savePersonas(); persist();
+        closeSubpage();
+        renderTab('contacts');
+        toast('已删除联系人');
+      };
+      $('#wp-moments').onclick = () => { closeSubpage(); renderTab('discover'); };
+      document.querySelector('.wxp-avatar').onclick = () => cardEditor(p, () => openProfile(pid, backFn));
     }
   });
 }
@@ -1837,7 +1891,7 @@ function openChatSettingsPage(p) {
           <span style="font-size:12px;color:var(--accent);">♡</span>
           <span style="font-size:16px;font-weight:700;color:var(--text);">${esc(myName)}</span>
         </div>
-        <div style="font-size:11px;color:var(--text-4);margin-top:4px;">点此查看 TA 的邮票名片</div>
+        <div style="font-size:11px;color:var(--text-4);margin-top:4px;">点此查看 TA 的资料页</div>
       </div>
 
       <!-- 视觉与互动定制组 -->
@@ -1898,7 +1952,7 @@ function openChatSettingsPage(p) {
           <div class="profile-menu-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12.5" rx="2.4"/><rect x="8.2" y="9.4" width="7.6" height="5.8" rx="1.2"/><circle cx="12" cy="12.3" r="0.7" fill="currentColor" stroke="none"/></svg>
           </div>
-          <div class="profile-menu-label">查看邮票名片</div>
+          <div class="profile-menu-label">查看资料页</div>
           <div class="profile-menu-arrow">›</div>
         </div>
 
@@ -1978,8 +2032,13 @@ function openChatSettingsPage(p) {
         };
       }
 
-      $('#cs-clear-chat').onclick = () => {
-        if (confirm('确定清空该角色的所有对话记录吗？')) {
+      $('#cs-clear-chat').onclick = async () => {
+        if (await appConfirm({
+          title: '清空全部对话',
+          text: `确定清空与 ${displayOf(p).name} 的所有对话记录吗？`,
+          okText: '清空',
+          danger: true
+        })) {
           S.chats[p.id] = [];
           saveChats();
           renderThread();
@@ -1992,7 +2051,7 @@ function openChatSettingsPage(p) {
       // 拉黑 / 解除拉黑（单向：只有用户拉黑 TA）
       const blockBtn = $('#cs-block-friend');
       if (blockBtn) {
-        blockBtn.onclick = () => {
+        blockBtn.onclick = async () => {
           if (p.blocked) {
             p.blocked = false;
             savePersonas(); persist();
@@ -2000,7 +2059,12 @@ function openChatSettingsPage(p) {
             openChatSettingsPage(p);
             return;
           }
-          if (!confirm(`确定拉黑 ${displayOf(p).name} 吗？\n\n拉黑后：TA 发来的消息会被拒收，你收不到。TA 看得到你发的消息，但只能等你解除拉黑。`)) return;
+          if (!(await appConfirm({
+            title: `拉黑 ${displayOf(p).name}`,
+            text: '拉黑后：TA 发来的消息会被拒收，你收不到。TA 看得到你发的消息，但只能等你解除拉黑。',
+            okText: '拉黑',
+            danger: true
+          }))) return;
           p.blocked = true;
           savePersonas(); persist();
           closeSubpage();
@@ -2012,8 +2076,13 @@ function openChatSettingsPage(p) {
       // 删除好友（删除人设；可搜索微信号重新添加，TA 也可能自己申请加回来）
       const delBtn = $('#cs-del-friend');
       if (delBtn) {
-        delBtn.onclick = () => {
-          if (!confirm(`确定删除 ${displayOf(p).name} 吗？\n\n删除后 TA 从通讯录和聊天列表消失（聊天记录保留）。你可以在密友页搜 TA 的微信号重新添加；TA 也可能自己申请把好友加回来。`)) return;
+        delBtn.onclick = async () => {
+          if (!(await appConfirm({
+            title: `删除 ${displayOf(p).name}`,
+            text: '删除后 TA 从通讯录和聊天列表消失（聊天记录保留）。你可以在密友页搜 TA 的微信号重新添加；TA 也可能自己申请把好友加回来。',
+            okText: '删除好友',
+            danger: true
+          }))) return;
           p.deleted = true;
           p.reAddPending = false;
           savePersonas(); persist();
@@ -2262,9 +2331,14 @@ function openChat(pid) {
     updateSelectBar();
     renderThread(false);
   };
-  $('#csb-delete').onclick = () => {
+  $('#csb-delete').onclick = async () => {
     if (!selectedMsgIds.size) return;
-    if (confirm(`确定删除勾选的 ${selectedMsgIds.size} 条内容吗？`)) {
+    if (await appConfirm({
+      title: '删除消息',
+      text: `确定删除勾选的 ${selectedMsgIds.size} 条内容吗？`,
+      okText: '删除',
+      danger: true
+    })) {
       S.chats[pid] = S.chats[pid].filter(m => !selectedMsgIds.has(m.id));
       saveChats();
       exitSelectMode();
@@ -3843,109 +3917,24 @@ function renderDiscover(host) {
       <!-- 发现首选核心行：朋友圈独立入口 -->
       <div class="discover-group">
         <div class="discover-item" id="disc-go-moments">
-          <div class="discover-icon" style="background:linear-gradient(135deg, #10b981, #059669);">
-            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
-          </div>
           <div class="discover-info">
             <div class="discover-title">朋友圈</div>
-            <div class="discover-desc">${latestMo ? `${esc(latestAuthor ? latestAuthor.name : '有人')}：${esc(latestMo.text || '[图片]')}` : '记录此刻美好生活与心动瞬间'}</div>
+            ${latestMo ? `<div class="discover-desc">${esc(latestAuthor ? latestAuthor.name : '有人')}：${esc((latestMo.text || '[图片]').slice(0, 18))}</div>` : ''}
           </div>
           ${latestMo && latestAuthor && latestAuthor.avatar ? `
-            <img src="${latestAuthor.avatar}" style="width:30px;height:30px;border-radius:6px;object-fit:cover;margin-right:4px;">
+            <img src="${latestAuthor.avatar}" style="width:26px;height:26px;border-radius:6px;object-fit:cover;margin-right:2px;">
           ` : ''}
           <div class="discover-arrow">›</div>
         </div>
       </div>
 
-      <!-- 专属小程序分组 -->
-      <div class="discover-sec-hdr">
-        <span>小程序 & 服务</span>
-        <div class="discover-add-btn" id="disc-add-miniapp">
-          <svg style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
-          <span>添加小程序</span>
-        </div>
-      </div>
-
-      <div class="discover-group">
-        <div class="miniapp-grid">
-          ${apps.map((app, idx) => `
-            <div class="miniapp-item" data-idx="${idx}">
-              <div class="miniapp-icon" style="background:${app.bg || '#34527c'};">
-                <svg><use href="#${app.icon || 'i-miniapp'}"></use></svg>
-              </div>
-              <div class="miniapp-name">${esc(app.name)}</div>
-            </div>
-          `).join('')}
-          <div class="miniapp-item" id="disc-grid-add">
-            <div class="miniapp-icon" style="background:var(--line-soft);border:1.5px dashed var(--silver);color:var(--text-3);">
-              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
-            </div>
-            <div class="miniapp-name" style="color:var(--text-3)">添加</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 浪漫生活小组件 -->
-      <div class="discover-group">
-        <div class="discover-item" id="disc-camellia-fm">
-          <div class="discover-icon" style="background:linear-gradient(135deg, #3b82f6, #1d4ed8);">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon></svg>
-          </div>
-          <div class="discover-info">
-            <div class="discover-title">山茶听听 · 浪漫电台</div>
-            <div class="discover-desc">海风微抚与白山茶的午后絮语</div>
-          </div>
-          <div class="discover-arrow">›</div>
-        </div>
-        <div class="discover-item" id="disc-capsule">
-          <div class="discover-icon" style="background:linear-gradient(135deg, #f59e0b, #d97706);">
-            <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
-          </div>
-          <div class="discover-info">
-            <div class="discover-title">漂流瓶 · 寄给未来的信</div>
-            <div class="discover-desc">投递一枚在心底埋藏已久的心事</div>
-          </div>
-          <div class="discover-arrow">›</div>
-        </div>
-      </div>
+      <!-- 治愈小物 / 服务：待做，暂时留白 -->
     </div>
   `;
   host.innerHTML = html;
 
   // 绑定事件
   $('#disc-go-moments').onclick = () => renderTab('moments');
-  $('#disc-add-miniapp').onclick = promptAddMiniApp;
-  $('#disc-grid-add').onclick = promptAddMiniApp;
-
-  $('#disc-camellia-fm').onclick = () => {
-    toast('正在播放：《海盐与白山茶 · 0.8倍速微风》♡');
-  };
-  $('#disc-capsule').onclick = () => {
-    openSheet({
-      title: '漂流瓶 · 寄给未来的信',
-      body: `
-        <div class="field"><textarea class="field-input" id="capsule-text" placeholder="写一句悄悄话装进瓶子里，扔向海盐海浪..."></textarea></div>
-      `,
-      footer: `<div style="padding:10px 20px 4px"><button class="btn-main" id="capsule-send">扔向大海</button></div>`,
-      after() {
-        $('#capsule-send').onclick = () => {
-          const t = $('#capsule-text').value.trim();
-          if (!t) { toast('请写下想说的心事'); return; }
-          closeSheet();
-          toast('瓶子乘着晚风漂向远方，也许阿愿待会就能捡到...');
-        };
-      }
-    });
-  };
-
-  host.querySelectorAll('.miniapp-item[data-idx]').forEach(el => {
-    el.onclick = () => {
-      const idx = +el.dataset.idx;
-      const app = (S.miniapps || [])[idx];
-      if (!app) return;
-      openMiniApp(app, idx);
-    };
-  });
 }
 
 function promptAddMiniApp() {
@@ -4660,8 +4649,13 @@ function openSingleMaskEditor(mask, isNew = false) {
 
       const del = $('#sm-del-mask-btn');
       if (del) {
-        del.onclick = () => {
-          if (confirm('确定删除该面具吗？')) {
+        del.onclick = async () => {
+          if (await appConfirm({
+            title: '删除面具',
+            text: '确定删除该面具吗？',
+            okText: '删除',
+            danger: true
+          })) {
             const idx = S.account.masks.findIndex(m => m.id === mask.id);
             if (idx >= 0) {
               S.account.masks.splice(idx, 1);
