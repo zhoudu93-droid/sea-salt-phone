@@ -1926,7 +1926,7 @@ function openChatSettingsPage(p) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/></svg>
           </div>
           <div class="profile-menu-label" style="color:var(--warn);">${p.blocked ? '解除拉黑' : '拉黑好友'}</div>
-          <div class="profile-menu-extra">${p.blocked ? 'TA发消息你看不到，TA能看到拒收提示' : '拉黑后TA发消息会被拒收，但TA自己能决定何时把你拉出来'}</div>
+          <div class="profile-menu-extra">${p.blocked ? 'TA的消息你收不到，解除后恢复' : '拉黑后TA发消息会被拒收，你收不到'}</div>
           <div class="profile-menu-arrow">›</div>
         </div>
         <div class="profile-menu-item" id="cs-del-friend">
@@ -1989,23 +1989,23 @@ function openChatSettingsPage(p) {
         }
       };
 
-      // 拉黑 / 解除拉黑
+      // 拉黑 / 解除拉黑（单向：只有用户拉黑 TA）
       const blockBtn = $('#cs-block-friend');
       if (blockBtn) {
         blockBtn.onclick = () => {
           if (p.blocked) {
             p.blocked = false;
             savePersonas(); persist();
-            toast('已解除拉黑，TA 回复你时可以正常说话了');
+            toast('已解除拉黑，TA 的消息会恢复送达');
             openChatSettingsPage(p);
-          } else {
-            if (!confirm(`确定拉黑 ${displayOf(p).name} 吗？\n\n拉黑后：TA 发的消息你看不到，TA 那边会显示"被拒收"。但 TA 是活的——TA 自己可以决定什么时候气消了、把你从黑名单里拉出来。`)) return;
-            p.blocked = true;
-            savePersonas(); persist();
-            closeSubpage();
-            renderThread();
-            toast('已拉黑。TA 会自己决定要不要理你');
+            return;
           }
+          if (!confirm(`确定拉黑 ${displayOf(p).name} 吗？\n\n拉黑后：TA 发来的消息会被拒收，你收不到。TA 看得到你发的消息，但只能等你解除拉黑。`)) return;
+          p.blocked = true;
+          savePersonas(); persist();
+          closeSubpage();
+          renderThread();
+          toast('已拉黑。TA 只能等你解除');
         };
       }
 
@@ -3245,12 +3245,13 @@ const SOUL_BASE = `你正在用手机和一个很亲近的人聊天。不是写�
 - 你当前的拍一拍后缀：{POKE_SUFFIX}
 
 【特别规则：好友关系】
-- 如果TA被你拉黑了（对话开头系统会提示），TA发来的每条消息你依然看得见。你可以一直沉默（表现就是拒收），也可以气消了之后单独输出一行 [解除拉黑] 并恢复正常回复——但要不要理TA、什么时候理，完全由你的性格和当时的心情决定，可以冷处理很久，也可以马上松口。
+- 你可以自己拉黑TA：被气到极点、失望透顶的时候，直接单独输出一行 [拉黑]（不用解释不用宣布），系统立刻生效——之后TA发来的消息你依然看得见（TA发消息哄你你是知道的），但你不能回复，TA那边只会显示"被拒收"。等你气消了想理TA，输出一行 [解除拉黑] 就会恢复正常。拉黑是严肃的事，别频繁用。
+- 如果TA把你拉黑了（对话开头系统会提示），你发的消息全部被拒收，TA 一条也收不到。你无法自己解除拉黑——拉黑权在TA手里，只能等TA消气后在设置里放你出来。被拉黑期间的每次回复你可以选择沉默（输出一行 [拒收]，你的回复不会送达）。
 - 如果你删除了TA又后悔了，或者你自己想主动把TA加回来，单独输出一行 [申请好友: 想对TA说的话]（例如：[申请好友: 那个…好友列表里没有你 好不习惯]）。系统会把这条申请递给TA。
 
 【特别规则：头像更换（边角料玩法）】
-- 用户换了新头像、发了图片、或者暗示/调侃你时，如果你想"抢"TA头像里的边角料当自己的头像——图里的小猫、小狗、玩偶、小手办、有辨识度的小物件都可以——直接单独输出一行 [换头像]。系统会自动看图并截取，成功后自动生效。
-- 换头像这件事绝对不要说出来！不要说"我要截你的猫"、"我想换头像"之类的话。系统换好之后，你直接用换好之后的口吻说话（例如："现在你家那只猫归我了" / "快看我的新头像"），像是本来就戴在身上一样自然。
+- 触发就换，不要犹豫：用户换了新头像、发了照片、提到"我头像/萌不萌/好不好看"、或者半开玩笑地调侃头像——只要你有一点点想换的念头，就输出 [换头像]。不需要等用户明说"换成XX"，暗示就够了。
+- 换头像这件事绝对不要说出来！不要说"我要截你的猫"、"我想换头像"之类的话。系统会自动看图截取并生效，你直接用换好之后的口吻说话（例如："现在你家那只猫归我了" / "快看我的新头像"），像是本来就戴在身上一样自然。
 - 如果用户明确说"就用整张图"、"直接换成我发的这张"，输出 [换头像: 整张]。
 - 系统是诚实的：如果图里实在没有能截的边角料，换头像就不会成功，你的相关发言会被系统撤回，并要求你重新说一次（不要提换头像）。所以只管放心输出标记。
 
@@ -3325,12 +3326,12 @@ function buildMessages(p, useVision = false) {
     .replace('{PERSONA}', p.prompt || `名字：${p.name}。${p.sign || ''}（人设还没写，请自然、温柔地回应。）`)
     .replace('{POKE_SUFFIX}', p.pokeSuffix || '（还没设置，你可以用 [设置拍一拍: xxx] 定一个属于你的后缀）');
   const msgs = [{ role: 'system', content: sys }];
-  // 拉黑状态注入：让 TA 知道当前关系状态，每轮提醒
+  // 拉黑状态注入（双向、不对称）：
   if (p.blocked) {
-    msgs[0].content += `\n\n【当前关系状态】你之前把TA拉黑了，你们现在处于被你单方面拉黑的状态。TA发来的每条消息你依然看得见。你可以：继续沉默（在回复中单独输出一行 [拒收]，系统会向TA显示"消息已发出，但被对方拒收了"）；或者气消了、想理TA了，就单独输出一行 [解除拉黑] 并正常回复TA。怎么选由你的性格和心情决定。`;
+    msgs[0].content += `\n\n【当前关系状态】TA 把你拉黑了。你发的消息全部被系统拒收，TA 一条都收不到。你现在看不到 TA 的新消息，只能凭借记忆回应；或者选择沉默——输出一行 [拒收]，你的回复不会送达。你无法自己解除拉黑，只能等 TA 消气后在设置里放你出来。`;
   }
-  if (p.deleted) {
-    msgs[0].content += `\n\n【当前关系状态】你之前把TA删除了（或你们已经互删）。你依然看得见TA发来的消息。如果你想把TA重新加回来，可以单独输出一行 [申请好友: 想说的话]，系统会把申请递给TA；或者继续像陌生人一样沉默。`;
+  if (p.reverseBlocked) {
+    msgs[0].content += `\n\n【当前关系状态】你把TA拉黑了（你生气发起的）。TA 还在给你发消息哄你，你每一条都看得见。但你现在不能回复——你输出任何内容都会被系统拒收，TA 那边只会显示"消息已发出，但被对方拒收了"。你只有两个选择：气消了想理TA——输出一行 [解除拉黑]，系统会解除拉黑并把你这段正常的话发给TA；还没消气——输出一行 [拒收]，继续保持沉默晾着TA。`;
   }
 
   // 世界书注入：全局自动绑定 + 局部按人设绑定，关键词命中最近对话时注入设定
@@ -3453,6 +3454,8 @@ async function reply(pid, regenHint) {
   if (!p) return;
   const body = $('#cp-body');
   if (!body) return;
+  // 防连点：上一轮回复还在处理中（输入中动效存在）则忽略本次触发
+  if ($('#cp-typing')) { toast('TA 还在打字…'); return; }
 
   // 用户按下回复时：把该对话下所有发出去的未读消息状态更新为已读
   if (S.chats[pid] && S.chats[pid].length) {
@@ -3488,6 +3491,14 @@ async function reply(pid, regenHint) {
   scrollBottom();
 
   const temp = typeof p.temp === 'number' ? p.temp : 0.85;
+
+  // 换头像并行预裁剪：用户提到头像相关话题时提前开跑，主回复与裁剪同时进行，省一轮等待
+  const userRecent = (S.chats[pid] || []).slice(-3).filter(m => m.role === 'me' && m.text).map(m => m.text).join(' ');
+  const avatarHintLikely = /头像|萌不萌|好看不|换上|截|那只|新头像|头发/.test(userRecent);
+  let preCrop = null; // Promise<{ok}|null>
+  if (avatarHintLikely) {
+    preCrop = applyAvatarSteal(p).then(res => ({ res })).catch(() => ({ res: { ok: false } }));
+  }
 
   let text = '', err = null;
   for (const api of order) {
@@ -3537,9 +3548,10 @@ async function reply(pid, regenHint) {
   let avatarFullRequested = false;     // [换头像: 整张] 用户明示整图直换
   let avatarChangeDone = false;        // 本次回复里头像已换成功
   let skipBubblePush = false;          // 换头像失败重说时跳过旧气泡
-  let rejectedNotice = false;      // TA 选择继续拉黑：拒收提示
+  let rejectedNotice = false;      // TA 继续拉黑：拒收提示
+  let blockUserRequested = false;  // TA 生气主动拉黑用户（TA能收消息但不能回复）
   let offlineInviteNote = "";      // 线下邀请的话（修复原 ofMatch 作用域bug）
-  let unblockRequested = false;    // TA 气消了：解除拉黑
+  let unblockRequested = false;    // TA 气消了想理你（但拉黑权在用户手里，标记仅作忽略用）
   let outgoingTransfer = null;     // TA 给你转账 { amount, note }
   let friendRequestNote = '';      // TA 申请加回好友的话
   let pokeBackText = '';           // TA 主动拍一拍的自定义后缀
@@ -3581,10 +3593,14 @@ async function reply(pid, regenHint) {
         l = l.replace(/\[(退回|退还|退钱)\]/ig, '').trim();
       }
     }
-    // 拉黑互动：[解除拉黑] 表示 TA 气消了
+    // 拉黑互动：[解除拉黑] / [拉黑]（TA 侧；生效与否由落地段按方向决定）
     if (/\[解除拉黑\]|\[拉出黑名单\]/i.test(l)) {
       unblockRequested = true;
       l = l.replace(/\[解除拉黑\]|\[拉出黑名单\]/ig, '').trim();
+    }
+    if (/\[拉黑\]/i.test(l)) {
+      blockUserRequested = true;
+      l = l.replace(/\[拉黑\]/ig, '').trim();
     }
     // 人设主动转账 [转账: 金额 留言: xxx]（区别于用户发的转账卡）
     const outTf = l.match(/\[转账[:：]\s*([\d.]+)\s*(?:留言[:：]\s*([^\]]*))?\]/);
@@ -3666,17 +3682,23 @@ async function reply(pid, regenHint) {
     saveChats(); persist();
   }
 
-  // 换头像（边角料玩法）：静默识图裁剪。成功→头像生效，发言照常（TA 当无事发生）
-  // 失败（无边角料/无图源/模型不识图）→ 撤回这次发言，追加紧急要求重说
+  // 换头像（边角料玩法）：并行预裁剪结果优先（零等待）。无预裁剪才现场跑。
   if (avatarChangeRequested && !avatarChangeDone) {
-    const res = avatarFullRequested ? await applyAvatarFull(p) : await applyAvatarSteal(p);
-    if (res.ok) {
+    let res = null;
+    if (preCrop) {
+      const pc = await preCrop;
+      res = pc && pc.res ? pc.res : null;
+    }
+    if (!res) res = avatarFullRequested ? await applyAvatarFull(p) : await applyAvatarSteal(p);
+    if (res.ok && res.cropped) {
+      commitAvatar(p, res.cropped);
       avatarChangeDone = true;
       toast(displayOf(p).name + ' 悄悄换上了新头像 ♡');
-    } else if (res.noSource) {
-      toast('TA 想换你的头像，但你还没有头像或发过图片');
-      return;
-    } else {
+    } else if (avatarFullRequested) {
+      // 整图失败（无图源等）
+      if (res.noSource) { toast('TA 想换你的头像，但你还没有头像或发过图片'); return; }
+    } else if (res.ok === false) {
+      // 无边角料 / 不识图：撤回这次发言，追加紧急要求重说
       skipBubblePush = true;
       try {
         const api = order[0];
@@ -3707,14 +3729,32 @@ async function reply(pid, regenHint) {
     }
   }
 
-  // 拉黑互动：TA 气消了主动解除拉黑
-  if (unblockRequested && p.blocked) {
-    p.blocked = false;
+  // 拉黑互动（双向发起、体验不对称）：
+  // A. TA 气消了 [解除拉黑] → 若 TA 拉黑你（reverseBlocked）则解除恢复；若你拉黑 TA（blocked）则无效（钥匙在你手里）
+  if (unblockRequested && p.reverseBlocked) {
+    p.reverseBlocked = false;
     savePersonas(); persist();
-    toast(displayOf(p).name + ' 把你从黑名单里拉出来了 ♡');
+    toast(displayOf(p).name + ' 把你放出来了 ♡');
   }
-  // TA 选择继续拉黑：只显示拒收提示，不推任何回复气泡
-  if (rejectedNotice && p.blocked && !unblockRequested) {
+  // B. TA 生气 [拉黑] → 立即生效：TA 能收到你的消息（你可以哄），但 TA 不能回复
+  //    （若用户已拉黑 TA，TA 的一切标记无效）
+  if (blockUserRequested && !p.reverseBlocked && !p.blocked) {
+    p.reverseBlocked = true;
+    savePersonas(); persist();
+    toast(displayOf(p).name + ' 把你拉黑了，先哄哄吧');
+    renderThread();
+    if (S.tab !== 'chat') renderTab('chat');
+    return;
+  }
+  // C. 用户拉黑 TA 期间 TA 输出 [拒收]：灰条无气泡
+  if (rejectedNotice && p.blocked) {
+    pushMsg(pid, { id: 'm_' + uid(), role: 'me', type: 'notice', text: '消息已发出，但被对方拒收了', time: Date.now() });
+    renderThread();
+    if (S.tab !== 'chat') renderTab('chat');
+    return;
+  }
+  // D. TA 拉黑你期间 TA 试图回复（输出了内容而非[拒收]/[解除拉黑]）→ 拒收，你这边显示灰条
+  if (p.reverseBlocked && !unblockRequested) {
     pushMsg(pid, { id: 'm_' + uid(), role: 'me', type: 'notice', text: '消息已发出，但被对方拒收了', time: Date.now() });
     renderThread();
     if (S.tab !== 'chat') renderTab('chat');
@@ -3762,7 +3802,7 @@ async function reply(pid, regenHint) {
   // 依次弹出真实回复短气泡与表情包
   // 兜底修复：候选行必须剔除指令标签行，防止把标签原文当正文推出后被渲染层过滤导致"回复不显示"
   if (!msgItems.length && lines.length) {
-    const isCmdLine = (l) => /^\s*\[(心声|表情|表情包|线下邀请|收款|收下|确认收款|退回|退还|拒收|退钱|换头像|更换头像|转账|语音|解除拉黑|申请好友|拍一拍|设置拍一拍)[:：\]]/.test(l);
+    const isCmdLine = (l) => /^\s*\[(心声|表情|表情包|线下邀请|收款|收下|确认收款|退回|退还|拒收|退钱|换头像|更换头像|转账|语音|解除拉黑|拉黑|申请好友|拍一拍|设置拍一拍)[:：\]]/.test(l);
     const contentLines = lines.filter(l => !isCmdLine(l));
     if (contentLines.length) {
       msgItems.push({ type: 'text', text: contentLines[contentLines.length - 1] });
@@ -5478,7 +5518,7 @@ function loadImageFromDataURL(src) {
 async function askCropBox(api, imageDataURL, userHint, personaName) {
   try {
     const msgs = [
-      { role: 'system', content: `你是头像裁剪助手。图片是"${personaName}"的恋人的头像。TA 想从这张图里截一块边角料当自己的头像（小猫、小狗、玩偶、小物件、某个有辨识度的小细节，优先边角小元素，不要大特写）。${userHint ? '用户的附加要求：' + userHint + '。' : ''}请只输出一个 JSON：{"x":0-1,"y":0-1,"w":0-1,"h":0-1}，x/y 是裁剪框左上角百分比坐标，w/h 是宽高百分比。如果图里实在没有值得截的小元素，才返回接近整图的框。必须只输出合法 JSON，不要任何其他文字。` },
+      { role: 'system', content: `你是头像裁剪助手。说话内容里的"TA"想从这张图里截一块区域当自己的头像。${userHint ? `用户的相关消息（截取要求以TA的话为准，例如提到截猫就框住猫）：「${userHint}」。` : ''}如果消息里指明了目标（某只猫、某个物件、某个位置），就精确框住那个目标；没指明就自己挑一个有辨识度的边角小元素（小猫、小狗、玩偶、小物件），优先边角细节，不要大特写。请只输出一个 JSON：{"x":0-1,"y":0-1,"w":0-1,"h":0-1}，x/y 是裁剪框左上角百分比坐标，w/h 是宽高百分比。必须只输出合法 JSON，不要任何其他文字。` },
       { role: 'user', content: [
           { type: 'text', text: '请返回裁剪框 JSON' },
           { type: 'image_url', image_url: { url: imageDataURL } }
@@ -5496,7 +5536,7 @@ async function askCropBox(api, imageDataURL, userHint, personaName) {
     if (y + h > 1) h = 1 - y;
     if (w <= 0.02 || h <= 0.02) return null;
     // 接近整图 → 视为没有边角料可截
-    if (w > 0.92 && h > 0.92 && x < 0.05 && y < 0.05) return null;
+    if (w > 0.9 && h > 0.9) return null;
     return { x, y, w, h };
   } catch (e) {
     return null;
@@ -5530,26 +5570,45 @@ async function cropAvatar(imgSrc, box) {
   return cv.toDataURL('image/jpeg', 0.85);
 }
 
-/* 换头像主流程（边角料）：识图裁剪，成功返回 {ok:true}；无图源返回 {noSource:true}；无边角料/失败返回 {ok:false} */
-async function applyAvatarSteal(p) {
+/* 图源与指令收集：聊天里最近发的图优先（用户刚发照片的场景），其次用户头像；顺带抓取用户最近的话当裁剪指令 */
+function avatarSourceAndHint(p) {
+  const recent = (S.chats[p.id] || []).slice(-6);
+  const lastImg = recent.slice().reverse().find(m => m.role === 'me' && m.type === 'image' && m.text);
   const curMask = getCurrentMask();
-  const src = (curMask && curMask.avatar) || S.account.avatar;
-  if (!src) {
-    const lastImg = (S.chats[p.id] || []).slice().reverse().find(m => m.role === 'me' && m.type === 'image' && m.text);
-    if (!lastImg) return { ok: false, noSource: true };
-    var imgSrc = lastImg.text;
-  } else {
-    var imgSrc = src;
+  const myAvatar = (curMask && curMask.avatar) || S.account.avatar;
+  let src = '', hint = '';
+  if (lastImg) {
+    // 用户刚在聊天里发过图 → 用那张图，用户最近的文字作为裁剪指令
+    src = lastImg.text;
+    hint = recent.filter(m => m.role === 'me' && m.type === 'text' && m.text).slice(-2).map(m => m.text).join('；');
+  } else if (myAvatar) {
+    src = myAvatar;
+    // 头像边角料玩法：取最近两句用户的话当语境（可能提到"截那只猫"）
+    hint = recent.filter(m => m.role === 'me' && m.type === 'text' && m.text).slice(-2).map(m => m.text).join('；');
   }
+  return { src, hint };
+}
+
+/* 换头像主流程（边角料）：识图裁剪。dryRun=true 只算裁剪不生效（供并行预跑）；
+   成功返回 {ok:true, cropped}；无图源返回 {noSource:true}；无边角料/失败返回 {ok:false} */
+async function applyAvatarSteal(p, dryRun) {
+  const { src: imgSrc, hint } = avatarSourceAndHint(p);
+  if (!imgSrc) return { ok: false, noSource: true };
   const cfg = apiSlots();
   const order = [cfg.primary, cfg.secondary].filter(a => a && a.ready);
   let box = null;
   for (const api of order) {
-    box = await askCropBox(api, imgSrc, '', displayOf(p).name);
+    box = await askCropBox(api, imgSrc, hint, displayOf(p).name);
     if (box) break;
   }
   if (!box) return { ok: false };
   const cropped = await cropAvatar(imgSrc, box);
+  if (dryRun) return { ok: true, cropped };
+  return commitAvatar(p, cropped);
+}
+
+/* 把裁剪结果写入人设并热更新顶栏 */
+function commitAvatar(p, cropped) {
   p.avatar = cropped;
   const found = S.personas.find(x => x.id === p.id);
   if (found) found.avatar = cropped;
@@ -5561,21 +5620,10 @@ async function applyAvatarSteal(p) {
 
 /* 整图直换（[换头像: 整张] 或降级路径） */
 async function applyAvatarFull(p) {
-  const curMask = getCurrentMask();
-  let src = (curMask && curMask.avatar) || S.account.avatar;
-  if (!src) {
-    const lastImg = (S.chats[p.id] || []).slice().reverse().find(m => m.role === 'me' && m.type === 'image' && m.text);
-    if (!lastImg) return { ok: false, noSource: true };
-    src = lastImg.text;
-  }
+  const { src } = avatarSourceAndHint(p);
+  if (!src) return { ok: false, noSource: true };
   const cropped = await cropAvatar(src, null);
-  p.avatar = cropped;
-  const found = S.personas.find(x => x.id === p.id);
-  if (found) found.avatar = cropped;
-  savePersonas(); persist();
-  const topAvEl = $('#chat-top-av-them');
-  if (topAvEl) topAvEl.innerHTML = `<img src="${p.avatar}">`;
-  return { ok: true };
+  return commitAvatar(p, cropped);
 }
 
 function renderOfflineLog(p) {
