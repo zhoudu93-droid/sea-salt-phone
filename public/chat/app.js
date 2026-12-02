@@ -2308,8 +2308,7 @@ function openChat(pid) {
   `;
 
   wrap.classList.remove('hidden');
-  pane.classList.remove('anim'); void pane.offsetWidth; pane.classList.add('anim');
-  setTimeout(() => pane.classList.remove('anim'), 360);
+  pane.classList.remove('anim');
   paneEl = pane;
 
   $('#cp-back').onclick = closeChat;
