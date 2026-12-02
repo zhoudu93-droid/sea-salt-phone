@@ -2410,6 +2410,12 @@ function openChat(pid) {
   };
 
   $('#cp-plus').onclick = () => toggleDrawer();
+  // 点聊天区域自动收起抽屉（修"收不回去"）
+  const bodyForDrawer = $('#cp-body');
+  if (bodyForDrawer && !bodyForDrawer._drawerCloseBound) {
+    bodyForDrawer._drawerCloseBound = true;
+    bodyForDrawer.addEventListener('touchstart', () => { const dd = $('#cp-drawer'); if (dd && !dd.classList.contains('hidden')) dd.classList.add('hidden'); }, { passive: true });
+  }
 
   // 键盘只顶输入框：visualViewport 缩小时输入栏贴到键盘上沿，聊天区不动
   const inputBar = $('#cp-input');
@@ -2419,6 +2425,12 @@ function openChat(pid) {
   if (vv && inputBar) {
     const onVV = () => {
       const overlap = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+      // iOS 键盘弹出会把整个文档往上滚（顶栏跟着飞走）：强制文档归位，只让聊天记录内部滚动
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      document.documentElement.style.overflow = overlap > 60 ? 'hidden' : '';
+      document.body.style.overflow = overlap > 60 ? 'hidden' : '';
       if (overlap > 60) {
         // 键盘弹出：输入栏钉到键盘上沿
         inputBar.style.position = 'fixed';
@@ -2444,8 +2456,17 @@ function openChat(pid) {
         inputBar.style.right = '';
         if (quoteBox) { quoteBox.style.position = ''; quoteBox.style.bottom = ''; quoteBox.style.zIndex = ''; }
         if (drawer) { drawer.style.position = ''; drawer.style.bottom = ''; }
+        // 键盘收起瞬间 iOS 常把文档留在滚动位置，再拉回一次
+        setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60);
       }
     };
+    // 聚焦输入框瞬间 iOS 立即滚动文档，RAF 连续拉回几帧确保顶栏钉死
+    const fieldEl = $('#cp-field');
+    if (fieldEl) fieldEl.addEventListener('focus', () => {
+      let n = 0;
+      const pull = () => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; if (++n < 12) requestAnimationFrame(pull); };
+      pull();
+    });
     vv.addEventListener('resize', onVV);
     vv.addEventListener('scroll', onVV);
   }
@@ -3225,7 +3246,15 @@ function sendSticker(url, name) {
 }
 
 /* ---------------- 输入区抽屉 ---------------- */
-function toggleDrawer() { $('#cp-drawer').classList.toggle('hidden'); if (!$('#cp-drawer').classList.contains('hidden')) renderDrawer(); }
+function toggleDrawer() {
+  const d = $('#cp-drawer');
+  if (!d) return;
+  if (d.classList.contains('hidden')) { d.classList.remove('hidden'); renderDrawer(); return; }
+  // 已打开：若在表情子面板先退回功能菜单，再点一次才整体收起（层级式返回，不会"收不回去"）
+  const sp = $('#dr-panel-sticker');
+  if (sp && !sp.classList.contains('hidden')) { sp.classList.add('hidden'); const mp = $('#dr-panel-menu'); if (mp) mp.classList.remove('hidden'); return; }
+  d.classList.add('hidden');
+}
 function closeDrawer() { const d = $('#cp-drawer'); if (d) d.classList.add('hidden'); }
 
 function renderDrawer() {
@@ -4227,7 +4256,7 @@ async function reply(pid, regenHint) {
     setTimeout(() => {
       pushMsg(pid, {
         id: 'm_' + uid(), role: 'them', type: 'offline_invite', time: Date.now(),
-        text: offlineInviteNote || `${displayOf(p).name} 想约你出去走走`,
+        text: offlineInviteNote || `${p.name} 想约你出去走走`,
         scene: 'seaside'
       });
       renderThread();
@@ -5453,6 +5482,20 @@ function openStickerRenamePage(item, idx) {
   });
 }
 
+
+// ===== 全局键盘顶栏保护：任何输入聚焦 → 强制文档归位（子页面/设置页/人设编辑页通用） =====
+(function(){
+  const pull = () => { window.scrollTo(0,0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
+  document.addEventListener('focusin', function(e){
+    if (!e.target || !e.target.matches || !e.target.matches('input, textarea, [contenteditable]')) return;
+    let n = 0;
+    const loop = () => { pull(); if (++n < 15) requestAnimationFrame(loop); };
+    loop();
+    const iv = setInterval(pull, 120);
+    setTimeout(() => clearInterval(iv), 1200);
+  }, true);
+})();
+
 /* ================================================================
    执行启动
    ================================================================ */
@@ -5574,7 +5617,6 @@ function startOfflineDate(p, scene) {
   st.startedAt = Date.now();
   savePersonas(); persist();
   openOfflineMode(p);
-  toast(`与 ${displayOf(p).name} 的线下之约开始了`);
 }
 
 /* 线下设置（右上角 ⋯）：整页设置，点选后即改即存 */
@@ -5907,7 +5949,7 @@ function openOfflineMode(p) {
   const ofTaAv = p.avatar || '';
   const ofAvHtml = (src, cls) => src ? `<img class="${cls}" src="${src}" alt="">` : `<span class="${cls} oh-av-blank"></span>`;
   openSubpage({
-    title: `线下 · ${displayOf(p).name}`,
+    title: `线下 · ${p.name}`,
     titleHtml: `<div class="of-hdr-duo">${ofAvHtml(ofMeAv, 'of-hdr-av of-hdr-av-me')}${ofAvHtml(ofTaAv, 'of-hdr-av of-hdr-av-ta')}</div>`,
     onBack: () => offlineExitConfirm(p, backToChat),
     rightBtn: `
@@ -5960,6 +6002,7 @@ function openOfflineMode(p) {
       };
       const cancelPress = () => { if (pressTimer) clearTimeout(pressTimer); };
       logBox.addEventListener('touchstart', startPress, { passive: true });
+      logBox.addEventListener('touchstart', () => { if (!plusMenu.classList.contains('hidden')) plusMenu.classList.add('hidden'); }, { passive: true });
       logBox.addEventListener('touchend', cancelPress);
       logBox.addEventListener('touchmove', cancelPress);
       logBox.addEventListener('mousedown', startPress);
@@ -5988,6 +6031,8 @@ function openOfflineMode(p) {
       // ＋菜单：与聊天＋面板同款方形格子
       const plusMenu = $('#of-plus-menu');
       $('#of-plus').onclick = () => {
+        // 真开关：已打开则收起（修"点加号收不回去"）
+        if (!plusMenu.classList.contains('hidden')) { plusMenu.classList.add('hidden'); return; }
         const st2 = offlineStateOf(p);
         const canRetry = (st2.log || []).some(t => t.role === 'ai');
         plusMenu.innerHTML = `
@@ -6188,7 +6233,7 @@ function renderOfflineLog(p) {
   if (!log) return;
   const ui = offlineUiOf(p);
   const meName = (getCurrentMask() && getCurrentMask().name) || (S.account && S.account.nickname) || '你';
-  const taName = displayOf(p).name;
+  const taName = p.name; // 线下用真名，备注仅线上生效
   const fmtDate = ts => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; };
   const fmtStamp = ts => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
   const stampHtml = (turn, idx) => `<div class="of-stamp"><span class="ofs-no">#${idx + 1}</span><span class="ofs-dot">·</span><span class="ofs-time">${fmtStamp(turn.time || st.startedAt)}</span></div>`;
@@ -6305,7 +6350,7 @@ async function offlineTurn(p, userAction) {
   const chatMemory = (S.chats[p.id] || [])
     .filter(m => !m.recalled && m.text && m.type !== 'whisper')
     .slice(-24)
-    .map(m => `${m.role === 'me' ? userName : displayOf(p).name}：${m.type === 'sticker' ? ('[表情' + (m.stickerName ? '：' + m.stickerName : '') + ']') : (m.type === 'transfer' ? '[转账]' : m.text)}`)
+    .map(m => `${m.role === 'me' ? userName : p.name}：${m.type === 'sticker' ? ('[表情' + (m.stickerName ? '：' + m.stickerName : '') + ']') : (m.type === 'transfer' ? '[转账]' : m.text)}`)
     .join('\n');
 
   const outLen = st.outLen || 600;
@@ -6325,13 +6370,13 @@ async function offlineTurn(p, userAction) {
   const personRule = person === 'second'
     ? '以第二人称叙述：把用户称为「你」'
     : person === 'first'
-      ? `以 ${displayOf(p).name} 的第一人称「我」叙述内心与所见，用户用名字称呼`
-      : `以第三人称叙述，用「${displayOf(p).name}」称呼 TA，用「${userName}」称呼用户`;
+      ? `以 ${p.name} 的第一人称「我」叙述内心与所见，用户用名字称呼`
+      : `以第三人称叙述，用「${p.name}」称呼 TA，用「${userName}」称呼用户`;
 
   const sys = `你是一位温柔的文游叙述者，正在与用户进行「线下约会」文字扮演。
 
-【世界观】用户（${userName}）正与「${displayOf(p).name}」在现实世界里线下见面约会——这是线上聊天的延续。
-【人设】${p.prompt || p.sign || displayOf(p).name + '（人设未详写，请自然温柔地扮演）'}
+【世界观】用户（${userName}）正与「${p.name}」在现实世界里线下见面约会——这是线上聊天的延续。
+【人设】${p.prompt || p.sign || p.name + '（人设未详写，请自然温柔地扮演）'}
 【线上记忆（约会的底色）】你们的近期聊天如下，约会的地点、话题、氛围请自然从这里生长出来（例如最近聊过想吃什么、想去哪、最近的心情），不要凭空另起炉灶：
 ${chatMemory || '（暂无线上记录，请安排一个温柔自然的开场）'}
 ${st.sceneName && st.sceneName !== '线下之约' ? `【指定地点】${st.sceneName}${st.sceneHint ? '：' + st.sceneHint : ''}（约会围绕这里展开）` : ''}
@@ -6339,12 +6384,12 @@ ${st.sceneName && st.sceneName !== '线下之约' ? `【指定地点】${st.scen
 【你的任务】
 - ${personRule}。
 - ${tempoRule}
-- 描写场景、氛围、${displayOf(p).name}的动作、神态与台词。
+- 描写场景、氛围、${p.name}的动作、神态与台词。
 - ${envRule}
-- ${userName} 的输入是 TA 的行动或台词，你要承接它推进剧情。**绝对禁止**替 ${userName} 做任何决定、说任何话、做任何动作、产生任何心理活动——${userName} 只能由 TA 自己输入，你一行都不能写。你只写 ${displayOf(p).name} 和这个世界。
+- ${userName} 的输入是 TA 的行动或台词，你要承接它推进剧情。**绝对禁止**替 ${userName} 做任何决定、说任何话、做任何动作、产生任何心理活动——${userName} 只能由 TA 自己输入，你一行都不能写。你只写 ${p.name} 和这个世界。
 - 这是两个人真实见面、身体在同一空间里的相处：要有距离感的变化、眼神落点、手往哪放、空气里的温度和声音、偶尔的沉默和接不上话。不是台词朗读，是面对面待着。
-- 活人感：${displayOf(p).name} 不会每句都接、不会每段都深情、不会一直看着对方。会走神、会被别的事打断、会说一半停住、会做点没关系的小动作（摸杯子、看手机、理袖口）。情绪有惯性，上一段的情绪会留到下一段。
-- 对话形式：叙述段落 + ${displayOf(p).name} 的台词（用「」包裹）。分 3~5 个自然段，总共**不少于** ${outLen} 字，只许多、不许少——写不够 ${outLen} 字视为失败。宁可一段写两三百字，也不要拆成五六个短段。
+- 活人感：${p.name} 不会每句都接、不会每段都深情、不会一直看着对方。会走神、会被别的事打断、会说一半停住、会做点没关系的小动作（摸杯子、看手机、理袖口）。情绪有惯性，上一段的情绪会留到下一段。
+- 对话形式：叙述段落 + ${p.name} 的台词（用「」包裹）。分 3~5 个自然段，总共**不少于** ${outLen} 字，只许多、不许少——写不够 ${outLen} 字视为失败。宁可一段写两三百字，也不要拆成五六个短段。
 - **严禁白描**：不要用「她笑了」「他点点头」「风吹过」「天黑了」这种一句话带过的概括写法。每一个动作都要拆开写：手是怎么动的、停在哪、用了多大力、目光落在哪个位置、对方的反应是什么、空气里有什么声音和气味、布料和皮肤接触时的触感。把「一个瞬间」写成一段，而不是一行。
 - **长句成段，不要碎行**：每个自然段至少三五句话、一百字以上，句子之间要有因果和衔接，像小说正文一样密实。绝对禁止几个字就另起一行、一句话一段的「诗行体」。段落要写满，宁可一段写两三百字，也不要拆成五六个短段。
 - 细节要具体到能看见：不说「她很紧张」，说「她把袖口捻出一道褶，又用拇指一点点抹平」；不说「他很好看」，写他此刻具体的样子——汗湿的额发、领口的褶皱、灯光落在鼻梁上的那一小块亮。
@@ -6506,7 +6551,7 @@ function endOfflineDate(p, backToChat) {
 function openOfflineMemoryViewer(p, msg) {
   const log = msg.sessionLog || [];
   openSubpage({
-    title: `线下 · ${displayOf(p).name}`,
+    title: `线下 · ${p.name}`,
     onBack: () => closeSubpage(),
     bodyCls: 'offline-body',
     bodyHtml: `
