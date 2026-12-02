@@ -2223,6 +2223,21 @@ function openChat(pid) {
   const p = S.personas.find(x => x.id === pid);
   if (!p) return;
   S.openId = pid;
+  // 若上一次回复仍在生成（退出又进来），恢复"正在输入"气泡与生成中按钮
+  if (window.__genActive) {
+    setTimeout(() => {
+      const b = $('#cp-body');
+      if (b && !document.getElementById('cp-typing')) {
+        const typing = document.createElement('div');
+        typing.className = 'msg';
+        typing.id = 'cp-typing';
+        typing.innerHTML = `${avatarHtml(displayOf(p), 'sm')}<div class="typing"><i></i><i></i><i></i></div>`;
+        b.appendChild(typing);
+        scrollBottom();
+      }
+      setGenBtn(true);
+    }, 50);
+  }
   if (!S.chats[pid]) S.chats[pid] = [];
 
   const wrap = $('#pane-wrap');
@@ -2405,7 +2420,15 @@ function openChat(pid) {
   });
 
   $('#cp-reply-trigger').onclick = () => {
-    toast('正在连接回复…');
+    // 生成中 → 这次点击是「暂停」；否则发起回复
+    if (window.__genActive) {
+      if (window.__genAbort) { try { window.__genAbort.abort(); } catch (e) {} }
+      window.__genActive = false;
+      const t = document.getElementById('cp-typing'); if (t) t.remove();
+      setGenBtn(false);
+      toast('已暂停生成');
+      return;
+    }
     reply(pid);
   };
 
@@ -2516,6 +2539,7 @@ function closeChat() {
   wrap.classList.add('hidden');
   $('#pane').innerHTML = '';
   S.openId = null;
+  // 生成中退出：不打断回复（全局 __genActive 保留，回复完成后自动入库）
   renderTab(S.tab);
 }
 
@@ -3895,13 +3919,14 @@ function buildMessages(p, useVision = false) {
   return msgs;
 }
 
-async function streamChat(api, messages, temperature, onDelta) {
+async function streamChat(api, messages, temperature, onDelta, signal) {
   const url = api.url.replace(/\/+$/, '');
   const endpoint = /\/chat\/completions$/.test(url) ? url : url + '/chat/completions';
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + api.key },
-    body: JSON.stringify({ model: api.model, messages, temperature, stream: true })
+    body: JSON.stringify({ model: api.model, messages, temperature, stream: true }),
+    signal: signal || undefined
   });
   if (!res.ok) {
     let t = '';
@@ -3969,7 +3994,10 @@ async function reply(pid, regenHint) {
     return;
   }
 
-  // 正在输入动效
+  // 正在输入动效（全局生成态：退出聊天不打断，回复继续在后台跑完入库）
+  window.__genActive = true;
+  window.__genAbort = ('AbortController' in window) ? new AbortController() : null;
+  setGenBtn(true);
   const typing = document.createElement('div');
   typing.className = 'msg';
   typing.id = 'cp-typing';
@@ -3993,7 +4021,7 @@ async function reply(pid, regenHint) {
     try {
       const msgs = buildMessages(p, useVis);
       if (regenHint) msgs[0].content += `\n\n【重新生成要求】用户对上一条回复不满意，这次请按这个要求调整：${regenHint}`;
-      text = await streamChat(api, msgs, temp, null);
+      text = await streamChat(api, msgs, temp, null, window.__genAbort ? window.__genAbort.signal : null);
       err = null;
       break;
     } catch (e) {
@@ -4001,7 +4029,7 @@ async function reply(pid, regenHint) {
       if (useVis) {
         try {
           const fallbackMsgs = buildMessages(p, false);
-          text = await streamChat(api, fallbackMsgs, temp, null);
+          text = await streamChat(api, fallbackMsgs, temp, null, window.__genAbort ? window.__genAbort.signal : null);
           err = null;
           break;
         } catch (e2) { err = e2; }
@@ -4012,13 +4040,14 @@ async function reply(pid, regenHint) {
   }
 
   typing.remove();
+  window.__genActive = false; window.__genAbort = null; setGenBtn(false);
   if (err || !text.trim()) {
     // 强制回复：首次失败自动用主 API 再请求一次，明确要求正常输出正文
     try {
       const api = order[0];
       const msgs = buildMessages(p, false);
       msgs[0].content += '\n\n【紧急要求】你上一次没有成功输出任何内容。请现在直接正常回复TA，必须输出发给TA的正文消息，不能只发标记标签。';
-      text = await streamChat(api, msgs, temp, null);
+      text = await streamChat(api, msgs, temp, null, window.__genAbort ? window.__genAbort.signal : null);
       err = null;
     } catch (e2) {
       if (!text || !text.trim()) {
@@ -5517,6 +5546,23 @@ function openStickerRenamePage(item, idx) {
     setTimeout(() => clearInterval(iv), 1200);
   }, true);
 })();
+
+
+/* 回复键状态：生成中显示旋转图标，点击=暂停 */
+function setGenBtn(on) {
+  const btn = document.getElementById('cp-reply-trigger');
+  if (!btn) return;
+  if (on) {
+    btn.classList.add('is-generating');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="gen-spin"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span>生成中</span>';
+    btn.title = '点击暂停生成';
+  } else {
+    btn.classList.remove('is-generating');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg><span>回复</span>';
+    btn.title = '让 TA 回复你';
+  }
+}
+window.setGenBtn = setGenBtn;
 
 /* ================================================================
    执行启动

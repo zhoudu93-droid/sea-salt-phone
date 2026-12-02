@@ -4078,3 +4078,10 @@ html[data-theme="midnight"] .of-me-line { background: rgba(255,255,255,.92); }
 .of-novel-head { display: none !important; }
 .of-me-line { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; border-radius: 0 !important; }
 .of-me-row { max-width: 80%; }
+
+
+/* ============ 回复键「生成中」状态（旋转图标 + 可暂停） ============ */
+@keyframes genSpin { to { transform: rotate(360deg); } }
+.ci-reply-btn.is-generating { background: rgba(232,168,190,.16); color: #c46a86; }
+.ci-reply-btn.is-generating .gen-spin { animation: genSpin 1.1s linear infinite; }
+.ci-reply-btn.is-generating:active { transform: scale(.96); }
