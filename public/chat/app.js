@@ -965,6 +965,81 @@ function appConfirm(opts) {
   });
 }
 
+/* ================= 卡片式输入弹窗（替代原生 prompt） ================= */
+/* 用法：const vals = await appPrompt({ title, text, fields: [{key,label,placeholder,value,type}], okText }); */
+function appPrompt(opts) {
+  return new Promise(resolve => {
+    const { title, text, fields = [], okText = '好', cancelText = '取消' } = opts || {};
+    const old = $('#app-confirm-mask');
+    if (old) old.remove();
+
+    const mask = document.createElement('div');
+    mask.className = 'acx-mask';
+    mask.id = 'app-confirm-mask';
+    mask.innerHTML = `
+      <div class="acx-card">
+        ${title ? `<div class="acx-title" style="text-align:left;">${esc(title)}</div>` : ''}
+        ${text ? `<div class="acx-text" style="text-align:left;">${esc(text).replace(/\n/g, '<br>')}</div>` : ''}
+        <div class="apx-fields">
+          ${fields.map(f => `
+            <div class="apx-field">
+              <label class="apx-label">${esc(f.label || '')}</label>
+              ${f.type === 'textarea'
+                ? `<textarea class="apx-input apx-textarea" data-key="${esc(f.key)}" placeholder="${esc(f.placeholder || '')}">${esc(f.value || '')}</textarea>`
+                : `<input class="apx-input" data-key="${esc(f.key)}" type="${f.type || 'text'}" placeholder="${esc(f.placeholder || '')}" value="${esc(f.value || '')}">`}
+            </div>
+          `).join('')}
+        </div>
+        <div class="acx-btns">
+          <button class="acx-btn acx-cancel">${esc(cancelText)}</button>
+          <button class="acx-btn acx-ok">${esc(okText)}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(mask);
+    requestAnimationFrame(() => mask.classList.add('show'));
+    const first = mask.querySelector('.apx-input');
+    if (first) setTimeout(() => first.focus(), 250);
+
+    const close = (val) => {
+      mask.classList.remove('show');
+      setTimeout(() => mask.remove(), 200);
+      resolve(val);
+    };
+    mask.querySelector('.acx-cancel').onclick = () => close(null);
+    mask.querySelector('.acx-ok').onclick = () => {
+      const out = {};
+      mask.querySelectorAll('.apx-input').forEach(el => out[el.dataset.key] = el.value.trim());
+      close(out);
+    };
+    mask.onclick = e => { if (e.target === mask) close(null); };
+    mask.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.classList.contains('apx-input') && e.target.tagName === 'INPUT') {
+        mask.querySelector('.acx-ok').click();
+      }
+    });
+  });
+}
+
+/* ================= 卡片式提示 toast（替代原生 alert） ================= */
+function appToast(msg, icon) {
+  const old = $('#app-toast-card');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.id = 'app-toast-card';
+  el.className = 'atc-card';
+  el.innerHTML = `
+    <div class="atc-icon">${icon || '✨'}</div>
+    <div class="atc-text">${esc(msg)}</div>
+  `;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 300);
+  }, 2200);
+}
+
 function closeSheet() { $('#sheet-wrap').classList.add('hidden'); }
 
 /* ---------------- 全屏独立子页面管理（面具、钱包、收藏、聊天设置等完整单开页面） ---------------- */

@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="prefetch" href="chat/index.html" as="document">
-<link rel="prefetch" href="chat/style.css?v=135" as="style">
-<link rel="prefetch" href="chat/app.js?v=156" as="script">
+<link rel="prefetch" href="chat/style.css?v=164" as="style">
+<link rel="prefetch" href="chat/app.js?v=164" as="script">
   <title>海盐白山茶 · 浮岛与微风</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -831,8 +831,6 @@
       -webkit-backdrop-filter: blur(12px);
     }
 
-
-
     .app-icon-wrap {
       width: 60px;
       height: 60px;
@@ -1603,7 +1601,6 @@
       border-radius: 22px;
     }
 
-
     /* ================= 专属白山茶黑胶大组件 (你定做) ================= */
     .camellia-vinyl-widget {
       position: relative;
@@ -1835,7 +1832,6 @@
       transform: scale(0.95);
       background: rgba(255, 255, 255, 0.7);
     }
-
 
     /* ================= 真正 1:1 原生 iOS 系统设置中心 (你专属) ================= */
     .ios-settings-page {
@@ -2110,7 +2106,6 @@
       transform: none !important;
     }
 
-
     /* ================= 心上人的虚拟手机系统 (CY Phone OS · 月白暗格) ================= */
     .cy-virtual-phone-modal {
       position: absolute;
@@ -2297,7 +2292,6 @@
       line-height: 1.6;
     }
 
-
     /* ================= 心上人手绘：全系统纯净矢量 SVG 图标体系 (零 Emoji) ================= */
     .ui-icon {
       width: 13px;
@@ -2334,7 +2328,6 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-
 
     /* ================= 小小短短的精致双列小组件样式 (你定做) ================= */
     .mini-widgets-duo-row {
@@ -2380,7 +2373,6 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-
 
     /* ================= 饱满大按键样式 (彻底告别单薄小蓝字) ================= */
     .settings-btn,
@@ -2428,12 +2420,10 @@
       box-shadow: 0 6px 18px rgba(255, 92, 92, 0.35) !important;
     }
 
-
     @keyframes splashPulse {
       0%, 100% { transform: scale(1); box-shadow: 0 14px 40px rgba(58,142,230,0.18); }
       50% { transform: scale(1.05); box-shadow: 0 18px 48px rgba(58,142,230,0.28); }
     }
-
 
     .icon-edit-badge {
       position: absolute;
@@ -2452,10 +2442,6 @@
       border: 1.5px solid #ffffff;
       z-index: 5;
     }
-
-
-
-
 
     /* ================= 1. 法式海盐复古电影票根组件 (参考图 1 & 4) ================= */
     .ticket-stub-widget {
@@ -2803,9 +2789,6 @@
       font-weight: 600;
     }
 
-
-
-
     /* ===== 第四页新增：星星罐 & 今夜月相 ===== */
     .night-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     /* 夜空底：星星罐与月相共用一层极淡的深蓝夜空，形成「夜与月」对位 */
@@ -2910,8 +2893,6 @@
       display: flex; align-items: center; justify-content: center;
       color: var(--accent-deep); font-weight: 700; font-size: 15px;
     }
-
-
 
     /* ===== 第四页深度升级：雷达与白噪增强样式 ===== */
     /* 主卡（QUIET.ROOM）：占满一整行，带实时频谱 */
@@ -3864,10 +3845,7 @@
     <!-- 虚拟手机顶栏 -->
     <div class="cy-phone-header">
       <span id="cy-clock-text">16:30</span>
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-size: 11px; opacity: 0.85;">专属私密 iPhone</span>
-        <button onclick="closeCyPhone()" style="background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 2px 8px; border-radius: 8px; font-size: 11px; cursor: pointer;">退出</button>
-      </div>
+      <button onclick="closeCyPhone()" style="background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 2px 8px; border-radius: 8px; font-size: 11px; cursor: pointer;">退出</button>
     </div>
 
     <!-- 虚拟屏幕 -->
@@ -3877,135 +3855,22 @@
       <div class="cy-lockscreen" id="cy-lockscreen-view">
         <div style="text-align: center; margin-top: 10px;">
           <div class="cy-lock-time" id="cy-lock-clock">16:30</div>
-          <div class="cy-lock-date">9月25日 星期四 · 晴朗微风</div>
         </div>
 
-        <!-- 锁屏置顶通知 -->
-        <div class="cy-lock-notification" onclick="unlockCyPhone()">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 12px; font-weight: 700; color: #ffffff;">微信 · 特别关心</span>
-            </div>
-            <span style="font-size: 11px; color: rgba(255,255,255,0.7);">刚刚</span>
-          </div>
-          <div style="font-size: 13.5px; font-weight: 600; color: #ffffff; margin-bottom: 2px;" id="cy-lock-sender-text">特别关心 ★</div>
-          <div style="font-size: 12px; color: rgba(255,255,255,0.9);">“宝宝，今天有好好想我吗？”</div>
-        </div>
+        <!-- 锁屏置顶通知：待做，暂时留白 -->
 
         <div style="text-align: center; cursor: pointer;" onclick="unlockCyPhone()">
-          <div style="font-size: 13px; color: rgba(255,255,255,0.85); font-weight: 500; animation: bounceUp 1.6s infinite ease-in-out;">
-            ↑ 轻触或上滑解锁 (已设为免密信任)
-          </div>
           <div style="width: 120px; height: 4px; background: rgba(255,255,255,0.7); border-radius: 2px; margin: 10px auto 0;"></div>
         </div>
       </div>
 
       <!-- 2. 解锁后的心上人桌面系统 -->
       <div class="cy-desktop-view">
-        
-        <div>
-          <!-- 桌面顶部微风天气组件 -->
-          <div style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2); border-radius: 18px; padding: 14px 16px; backdrop-filter: blur(20px); color: #fff; margin-bottom: 20px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div>
-                <div style="font-size: 12px; opacity: 0.85;">海盐与微风的专属小岛</div>
-                <div style="font-size: 26px; font-weight: 700; margin: 2px 0;">22° 晴朗</div>
-              </div>
-              <div style="font-size: 12px; text-align: right; opacity: 0.85;">
-                <div>微风拂面</div>
-                <div>空气微甜 · 宜收集浪漫与快乐</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 心上人的随身应用网格 (查手机的各大秘密入口) -->
-          <div class="cy-apps-grid">
-            <!-- 1. 备忘录 (TA心事) -->
-            <div class="cy-app-item" onclick="openCyAppSubpage('memos')">
-              <div class="cy-app-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
-                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-              </div>
-              <div class="cy-app-name">秘密备忘录</div>
-            </div>
-
-            <!-- 2. 私密相册 (全是对你的抓拍) -->
-            <div class="cy-app-item" onclick="openCyAppSubpage('photos')">
-              <div class="cy-app-icon" style="background: linear-gradient(135deg, #ec4899, #db2777);">
-                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-              </div>
-              <div class="cy-app-name">私密相册</div>
-            </div>
-
-            <!-- 3. 搜索历史 (哄女朋友搜索) -->
-            <div class="cy-app-item" onclick="openCyAppSubpage('safari')">
-              <div class="cy-app-icon" style="background: linear-gradient(135deg, #0ea5e9, #0284c7);">
-                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-              </div>
-              <div class="cy-app-name">搜索历史</div>
-            </div>
-
-            <!-- 4. 钱包账单 (全是一起买的东西) -->
-            <div class="cy-app-item" onclick="openCyAppSubpage('wallet')">
-              <div class="cy-app-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
-                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-              </div>
-              <div class="cy-app-name">恋爱账单</div>
-            </div>
-
-            <!-- 5. 微信私聊 -->
-            <div class="cy-app-item" onclick="openCyAppSubpage('wechat')">
-              <div class="cy-app-icon" style="background: linear-gradient(135deg, #22c55e, #16a34a);">
-                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-              </div>
-              <div class="cy-app-name">微聊私聊</div>
-            </div>
-
-            <!-- 6. 山茶唱片 (TA随身听) -->
-            <div class="cy-app-item" onclick="openCyAppSubpage('vinyl')">
-              <div class="cy-app-icon" style="background: linear-gradient(135deg, #3a8ee6, #1d4ed8);">
-                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 2a10 10 0 0 0-4 19.19"></path></svg>
-              </div>
-              <div class="cy-app-name">山茶唱片</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 虚拟手机底部 Dock 栏 -->
-        <div style="background: rgba(255,255,255,0.2); backdrop-filter: blur(25px); border-radius: 26px; padding: 10px 18px; display: flex; justify-content: space-around; margin-bottom: 4px;">
-          <div class="cy-app-icon" style="width: 44px; height: 44px; background: #22c55e;" onclick="openCyAppSubpage('wechat')">
-            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-          </div>
-          <div class="cy-app-icon" style="width: 44px; height: 44px; background: #007aff;" onclick="openCyAppSubpage('safari')">
-            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-          </div>
-          <div class="cy-app-icon" style="width: 44px; height: 44px; background: #f59e0b;" onclick="openCyAppSubpage('memos')">
-            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-          </div>
-          <div class="cy-app-icon" style="width: 44px; height: 44px; background: #3a8ee6;" onclick="openCyAppSubpage('vinyl')">
-            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-          </div>
-        </div>
-
+        <!-- 暗格内容：全部待做，桌面纯空白 -->
       </div><!-- end cy-desktop-view -->
-
-      <!-- 虚拟应用二级页面 (备忘录/相册/搜索/账单/世界书) -->
-      <div class="cy-app-subpage" id="cy-app-subpage-modal">
-        <div class="ios-nav-bar" style="background: rgba(255,255,255,0.85);">
-          <button class="ios-nav-back" onclick="closeCyAppSubpage()">
-            <svg class="ui-icon ui-icon-md" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>桌面</span>
-          </button>
-          <span class="ios-nav-title" id="cy-subpage-title" style="display: block;">秘密备忘录</span>
-          <button class="ios-nav-done" onclick="closeCyAppSubpage()">完成</button>
-        </div>
-        <div class="ios-settings-scroll" id="cy-subpage-content-box" style="padding: 16px;">
-          <!-- 动态内容 -->
-        </div>
-      </div>
 
     </div><!-- end cy-phone-screen -->
   </div><!-- end cy-virtual-phone-modal -->
-
 
   <!-- ================= 独立 World Book 世界书系统 (完全在旅人桌面打开 · 纯自定义零内置) ================= -->
   <div class="ios-subpage" id="songyu-worldbook-modal" style="z-index: 550; background: #f2f2f7;">
@@ -4066,8 +3931,41 @@
       </div>
     </div>
 
-  </div>
+    <!-- 四级大单页：新建 / 编辑设定条目 -->
+    <div class="ios-subpage" id="wb-editor-subpage" style="z-index: 570; background: #f2f2f7;">
+      <div class="ios-nav-bar" style="background: rgba(255,255,255,0.85);">
+        <button class="ios-nav-back" onclick="closeWbEditor()">
+          <svg class="ui-icon ui-icon-md" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span id="wb-editor-back-text">设定条目</span>
+        </button>
+        <span class="ios-nav-title" id="wb-editor-title-text" style="display: block; font-weight: 700;">新建设定</span>
+        <button class="ios-nav-done" onclick="saveWbEditor()">保存</button>
+      </div>
 
+      <div class="ios-settings-scroll" style="padding: 18px 16px 90px;">
+        <!-- 条目标题：大输入 -->
+        <div style="background: #ffffff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 16px 16px 4px; margin-bottom: 14px;">
+          <input id="wb-ed-title" type="text" placeholder="条目标题，例如：专属暗号" style="width: 100%; border: none; outline: none; font-size: 18px; font-weight: 700; color: #1c1c1e; background: transparent; box-sizing: border-box;">
+          <div style="font-size: 11.5px; color: #8e8e93; padding: 6px 0 12px;">给这条世界设定起个名字</div>
+        </div>
+
+        <!-- 设定内容：大文本域 -->
+        <div style="background: #ffffff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 16px; margin-bottom: 14px;">
+          <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e; margin-bottom: 8px;">设定内容（给 AI 的灵魂指令）</div>
+          <textarea id="wb-ed-content" placeholder="写下具体的设定、故事、禁忌或性格细节……" style="width: 100%; height: 44vh; min-height: 240px; border: none; outline: none; resize: none; font-size: 14.5px; line-height: 1.7; color: #1c1c1e; background: transparent; box-sizing: border-box;"></textarea>
+        </div>
+
+        <!-- 触发关键词 -->
+        <div style="background: #ffffff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 16px;">
+          <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e; margin-bottom: 6px;">触发关键词（可选）</div>
+          <input id="wb-ed-keyword" type="text" placeholder="例如：吃醋, 生气, 抱抱 —— 留空则始终生效" style="width: 100%; border: none; outline: none; font-size: 14px; color: #3a6ea5; background: transparent; box-sizing: border-box;">
+        </div>
+      </div>
+
+      <button onclick="saveWbEditor()" style="position: absolute; left: 16px; right: 16px; bottom: 18px; height: 52px; border-radius: 15px; border: none; background: #3a6ea5; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(58,110,165,0.35);">保存并载入世界书</button>
+    </div>
+
+  </div>
 
   <!-- ================= 真正 1:1 原生 iOS 系统设置中心 ================= -->
   <div class="ios-settings-page" id="ios-settings-app">
@@ -4223,7 +4121,7 @@
 
   
   <!-- ================= 专属【信息】(Messages) App 系统 ================= -->
-  <div class="ios-subpage" id="sea-salt-messages-modal" style="z-index: 560; background: #f2f2f7;">
+  <div class="ios-subpage" id="sea-salt-messages-modal" style="z-index: 560; background: #f2f2f7; height: 100%; max-height: 100%; overflow: hidden; overscroll-behavior: contain;">
     <!-- 顶部导航栏 -->
     <div class="ios-nav-bar" style="background: rgba(255,255,255,0.88); backdrop-filter: blur(20px);">
       <button class="ios-nav-back" id="msg-nav-back-btn" onclick="handleMessagesNavBack()">
@@ -4242,7 +4140,7 @@
     </div>
 
     <!-- 信息会话列表主界面 -->
-    <div id="msg-threads-view" class="ios-settings-scroll" style="padding: 12px 16px 80px;">
+    <div id="msg-threads-view" class="ios-settings-scroll" style="padding: 12px 16px 80px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
       <!-- 搜索框 -->
       <div style="background: rgba(142, 142, 147, 0.12); border-radius: 10px; padding: 7px 12px; display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
         <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#8e8e93;stroke-width:2.2;"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -4259,7 +4157,7 @@
     </div>
 
     <!-- 会话详情对话页 -->
-    <div id="msg-chat-view" class="ios-settings-scroll" style="display: none; padding: 14px 16px 80px; flex-direction: column;">
+    <div id="msg-chat-view" class="ios-settings-scroll" style="display: none; padding: 14px 16px 110px; flex-direction: column; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
       <div style="text-align:center;margin-bottom:16px;">
         <div id="msg-thread-avatar-lg" style="width:50px;height:50px;border-radius:50%;margin:0 auto 6px;background:linear-gradient(135deg, #10b981, #059669);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:600;box-shadow:0 4px 12px rgba(16,185,129,.25);">
           <svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -4294,7 +4192,155 @@
 
 </div>
 
+<style>
+@keyframes acxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes acxPopIn { from { opacity: 0; transform: scale(.94) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.acx-mask {
+  position: fixed; inset: 0; z-index: 1200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px;
+  background: rgba(20, 24, 32, 0.42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: acxFadeIn .2s ease both;
+}
+.acx-mask.show { opacity: 1; }
+.acx-card {
+  width: 100%; max-width: 300px;
+  background: #ffffff;
+  border: 1px solid rgba(220,228,238,.9);
+  border-radius: 20px;
+  padding: 22px 20px 16px;
+  box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.35);
+  animation: acxPopIn .22s cubic-bezier(.16,1,.3,1) both;
+}
+.acx-mask.show .acx-card { transform: none; }
+.acx-title {
+  font-size: 15.5px; font-weight: 700; color: #1c1c1e;
+  letter-spacing: .02em; margin-bottom: 10px; text-align: center;
+}
+.acx-text {
+  font-size: 13px; line-height: 1.75; color: #5a6478;
+  word-break: break-word; text-align: center;
+}
+.acx-btns { display: flex; gap: 10px; margin-top: 20px; }
+.acx-btn {
+  flex: 1; padding: 11px 0;
+  border-radius: 14px; border: none;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: opacity .15s ease, transform .1s ease;
+}
+.acx-btn:active { opacity: .8; transform: scale(.97); }
+.acx-cancel { background: rgba(120, 130, 150, 0.1); color: #8A93A5; }
+.acx-ok { background: #3a6ea5; color: #fff; }
+.acx-ok.is-danger { background: linear-gradient(135deg, #E07870, #C9564E); }
+.apx-fields { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.apx-field { display: flex; flex-direction: column; gap: 5px; }
+.apx-label { font-size: 11.5px; color: #8A93A5; font-weight: 600; }
+.apx-input {
+  width: 100%; padding: 10px 13px;
+  border-radius: 12px; border: 1px solid rgba(220,228,238,.9);
+  background: rgba(120,130,150,.06);
+  font-size: 14px; color: #1c1c1e;
+  outline: none; box-sizing: border-box;
+  transition: border-color .15s ease;
+}
+.apx-input:focus { border-color: #3a6ea5; }
+.apx-textarea { height: 90px; resize: none; line-height: 1.6; font-family: inherit; }
+.atc-card {
+  position: fixed; left: 50%; top: 0; z-index: 1300;
+  transform: translate(-50%, -110%);
+  display: flex; align-items: center; gap: 10px;
+  max-width: 78vw;
+  background: #ffffff;
+  border: 1px solid rgba(220,228,238,.9);
+  border-radius: 16px;
+  padding: 12px 18px;
+  box-shadow: 0 16px 40px -10px rgba(15, 23, 42, 0.3);
+  pointer-events: none;
+  animation: atcDropIn .3s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes atcDropIn { from { opacity: 0; transform: translate(-50%, -110%); } to { opacity: 1; transform: translate(-50%, calc(env(safe-area-inset-top, 0px) + 18px)); } }
+.atc-card.show { transform: translate(-50%, calc(env(safe-area-inset-top, 0px) + 18px)); opacity: 1; }
+.atc-icon { font-size: 18px; }
+.atc-text { font-size: 13px; font-weight: 600; color: #1c1c1e; line-height: 1.5; word-break: break-word; }
+</style>
+
 <script>
+
+function _acxEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function _acx$(sel){ return document.querySelector(sel); }
+
+/* ================= 卡片式输入弹窗（替代原生 prompt） ================= */
+/* 用法：const vals = await appPrompt({ title, text, fields: [{key,label,placeholder,value,type}], okText }); */
+function appPrompt(opts) {
+  return new Promise(resolve => {
+    const { title, text, fields = [], okText = '好', cancelText = '取消' } = opts || {};
+    const old = _acx$('#app-confirm-mask');
+    if (old) old.remove();
+
+    const mask = document.createElement('div');
+    mask.className = 'acx-mask';
+    mask.id = 'app-confirm-mask';
+    mask.innerHTML = `
+      <div class="acx-card">
+        ${title ? `<div class="acx-title" style="text-align:left;">${_acxEsc(title)}</div>` : ''}
+        ${text ? `<div class="acx-text" style="text-align:left;">${_acxEsc(text).replace(/\n/g, '<br>')}</div>` : ''}
+        <div class="apx-fields">
+          ${fields.map(f => `
+            <div class="apx-field">
+              <label class="apx-label">${_acxEsc(f.label || '')}</label>
+              ${f.type === 'textarea'
+                ? `<textarea class="apx-input apx-textarea" data-key="${_acxEsc(f.key)}" placeholder="${_acxEsc(f.placeholder || '')}">${_acxEsc(f.value || '')}</textarea>`
+                : `<input class="apx-input" data-key="${_acxEsc(f.key)}" type="${f.type || 'text'}" placeholder="${_acxEsc(f.placeholder || '')}" value="${_acxEsc(f.value || '')}">`}
+            </div>
+          `).join('')}
+        </div>
+        <div class="acx-btns">
+          <button class="acx-btn acx-cancel">${_acxEsc(cancelText)}</button>
+          <button class="acx-btn acx-ok">${_acxEsc(okText)}</button>
+        </div>
+      </div>
+    `;
+    mask.classList.add('show');
+    document.body.appendChild(mask);
+    const first = mask.querySelector('.apx-input');
+    if (first) setTimeout(() => first.focus(), 250);
+
+    const close = (val) => {
+      mask.remove();
+      resolve(val);
+    };
+    mask.querySelector('.acx-cancel').onclick = () => close(null);
+    mask.querySelector('.acx-ok').onclick = () => {
+      const out = {};
+      mask.querySelectorAll('.apx-input').forEach(el => out[el.dataset.key] = el.value.trim());
+      close(out);
+    };
+    mask.onclick = e => { if (e.target === mask) close(null); };
+    mask.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.classList.contains('apx-input') && e.target.tagName === 'INPUT') {
+        mask.querySelector('.acx-ok').click();
+      }
+    });
+  });
+}
+
+/* ================= 卡片式提示 toast（替代原生 alert） ================= */
+function appToast(msg, icon) {
+  const old = $('#app-toast-card');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.id = 'app-toast-card';
+  el.className = 'atc-card';
+  el.innerHTML = `
+    <div class="atc-icon">${icon || '✨'}</div>
+    <div class="atc-text">${_acxEsc(msg)}</div>
+  `;
+  el.classList.add('show');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
   var isEditingMode = false;
 
   // ================= 桌面所有图标支持上传图片替换 =================
@@ -4334,9 +4380,9 @@
       var dataUrl = evt.target.result;
       try {
         saveCustomAppIcon(currentChangingAppId, dataUrl);
-        alert('✨ 该应用的专属桌面图标已成功替换！');
+        appToast('专属桌面图标已成功替换', '✨');
       } catch (err) {
-        alert('图片过大，手机本地未能写入，请选一张稍微小一点的图片哦~');
+        appToast('图片过大，请选一张稍微小一点的图片哦~', '⚠️');
       }
       currentChangingAppId = null;
       e.target.value = '';
@@ -4484,7 +4530,7 @@
         localStorage.setItem('sea_salt_polaroid_img', dataUrl);
         loadSavedPhoto();
       } catch (err) {
-        alert("照片太大了，手机本地存储暂时放不下，请选一张稍微小一点的图片哦~");
+        appToast('照片太大了，请选一张稍微小一点的图片哦~', '⚠️');
       }
     };
     reader.readAsDataURL(file);
@@ -4676,7 +4722,7 @@
     }
     document.getElementById('display-greeting').textContent = `${userNick}与${cyNick}的专属小岛 · 晴朗微风`;
 
-    alert("✨ 设置已保存！图标与专属参数已生效。");
+    appToast('设置已保存，图标与专属参数已生效', '✨');
     closeSheet();
   }
 
@@ -4684,16 +4730,16 @@
   const sheetData = {
     phone: {
       title: "📱 深蓝抽屉 · 锁屏下的备忘",
-      subtitle: "点击“月白暗格”可进入完整虚拟手机查岗并自由添加心事",
+      subtitle: "月白暗格正在重新设计中",
       content: `
         <div style="padding: 22px 16px; background: var(--glass-card); border: 1px solid var(--glass-border); border-radius: 18px; text-align: center; margin-bottom: 14px;">
           <div style="font-size: 14px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">抽屉里的秘密备忘簿</div>
           <div style="font-size: 12.5px; color: var(--text-sub); line-height: 1.6;">
             这里存放着不曾轻易示人的偏爱与日常细节。<br>
-            前往【月白暗格（查手机）】即可亲手记录备忘录、搜索历史、恋爱账单、私密相册与专属歌单。
+            【月白暗格（查手机）】里的小物正在重新打磨，敬请期待。
           </div>
         </div>
-        <button class="ios-big-btn" onclick="closeSheet(); openCyPhone();">立即打开月白暗格 · 查手机</button>
+        <button class="ios-big-btn" onclick="closeSheet(); openCyPhone();">打开月白暗格 · 查手机</button>
       `
     },
     days: {
@@ -4949,7 +4995,6 @@
     default: `<svg class="app-icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>`
   };
 
-
   var defaultDesktopLayout = {
     page1: [
       { id: "chat", name: "山茶信笺", sheet: "chat", type: "app" },
@@ -4988,7 +5033,6 @@
       { id: "p3-slot-4", name: "", type: "slot" }
     ]
   };
-
 
   function getDesktopLayout() {
     try {
@@ -5640,16 +5684,33 @@ function sendUserSms() {
   }
 }
 
-function promptAddNewContactPhone() {
-  const phone = prompt('【添加号码】请输入要添加的手机号或服务号码：', '138');
-  if (!phone) return;
-  const name = prompt(`请为号码【${phone}】设置联系人名称（例如：心上人 / 快递服务）：`, '新联系人');
-  if (!name) return;
+async function promptAddNewContactPhone() {
+  const vals = await appPrompt({
+    title: '添加号码',
+    text: '输入要添加的手机号或服务号码',
+    fields: [
+      { key: 'phone', label: '手机号 / 服务号码', placeholder: '例如：13800000000 / 10086', value: '' }
+    ],
+    okText: '下一步'
+  });
+  if (!vals || !vals.phone) return;
+  const phone = vals.phone;
+
+  const vals2 = await appPrompt({
+    title: '联系人名称',
+    text: `为号码【${phone}】设置名称`,
+    fields: [
+      { key: 'name', label: '联系人名称', placeholder: '例如：心上人 / 快递服务', value: '新联系人' }
+    ],
+    okText: '添加'
+  });
+  if (!vals2 || !vals2.name) return;
+  const name = vals2.name;
 
   const threads = getSmsThreads();
   let thread = threads.find(t => t.name === phone);
   if (thread) {
-    alert(`该号码已存在于【${thread.title}】会话中。`);
+    appToast(`该号码已存在于【${thread.title}】会话中`, 'ℹ️');
     openSmsThreadDetail(thread.id);
     return;
   }
@@ -5684,13 +5745,18 @@ function promptAddNewContactPhone() {
   showToast('已添加新号码会话 ♡');
 }
 
-function openNewMessageComposer() {
-  const phone = prompt('请输入手机号（例如：13800000000 / 10086）：', '138');
-  if (!phone) return;
-  const target = prompt(`请为该号码【${phone}】设置联系人备注（例如：阿愿 / 10086客服）：`, '阿愿');
-  if (!target) return;
-  const content = prompt(`正在发送第一条信息给【${target} (${phone})】，请输入内容：`, '你好呀');
-  if (!content) return;
+async function openNewMessageComposer() {
+  const vals = await appPrompt({
+    title: '新信息',
+    fields: [
+      { key: 'phone', label: '手机号', placeholder: '例如：13800000000 / 10086', value: '' },
+      { key: 'target', label: '联系人备注', placeholder: '例如：阿愿 / 10086客服', value: '阿愿' },
+      { key: 'content', label: '想说的话', type: 'textarea', placeholder: '输入第一条信息内容…', value: '' }
+    ],
+    okText: '发送'
+  });
+  if (!vals || !vals.phone || !vals.target || !vals.content) return;
+  const phone = vals.phone, target = vals.target, content = vals.content;
 
   const threads = getSmsThreads();
   let thread = threads.find(t => t.name === phone || t.title === target);
@@ -5811,16 +5877,12 @@ function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-
-
-
   function renderAllPages() {
     renderPageApps('page1');
     renderPageApps('page2');
     renderPageApps('page3');
     renderPageApps('page4');
   }
-
 
   var _duoTarget = 'left';
   function triggerDuoPhotoUpload(side) {
@@ -6037,7 +6099,6 @@ function escapeHtml(str) {
     }
     closeSheet();
   }
-
 
   // ================= 真正 1:1 原生 iOS 系统设置中心交互引擎 =================
   function openSettingsSheet() {
@@ -6387,7 +6448,7 @@ function escapeHtml(str) {
     if (cy) localStorage.setItem('sea_salt_cy_nick', cy);
     if (anniv) localStorage.setItem('sea_salt_anniversary', anniv);
     if (cat) localStorage.setItem('sea_salt_cat_name', cat);
-    alert(' 专属个人名片与羁绊设定已更新！');
+    appToast('专属个人名片与羁绊设定已更新', '💫');
     closeIosSubpage();
   }
 
@@ -6399,7 +6460,7 @@ function escapeHtml(str) {
     localStorage.setItem('sea_salt_api_url_b',   get('sub-api-url-b'));
     localStorage.setItem('sea_salt_api_key_b',   get('sub-api-key-b'));
     localStorage.setItem('sea_salt_api_model_b', get('sub-api-model-b'));
-    alert('✨ 主 / 副 API 配置已保存！');
+    appToast('主 / 副 API 配置已保存', '✨');
     closeIosSubpage();
   }
 
@@ -6415,7 +6476,7 @@ function escapeHtml(str) {
     const url = (document.getElementById(urlInputId) ? document.getElementById(urlInputId).value.trim() : '');
     const key = (document.getElementById(keyInputId) ? document.getElementById(keyInputId).value.trim() : '');
 
-    if (!url) return alert('请先填写接口地址 (Base URL) 哦~');
+    if (!url) return appToast('请先填写接口地址 (Base URL) 哦~', '⚠️');
     
     let endpoint = url.replace(/\/+$/, '');
     if (!endpoint.endsWith('/models')) {
@@ -6442,7 +6503,7 @@ function escapeHtml(str) {
         showToast('✨ 成功拉取到 ' + list.length + ' 个模型！');
       }
     } catch(e) {
-      alert('拉取失败（' + e.message + '）\n可能由于跨域限制或接口不支持 /models，你仍可直接手动输入或使用右上角预设推荐~');
+      appToast('拉取失败：可能跨域受限，仍可直接手动输入或用右上角预设~', '⚠️');
     }
   }
 
@@ -6547,151 +6608,16 @@ function escapeHtml(str) {
   });
 
   
-  // 查手机系统动态自填数据管理（初始 100% 干净零内置）
-  function getCyCustomMemos() {
-    try {
-      return JSON.parse(localStorage.getItem('sea_salt_cy_memos') || '[]');
-    } catch(e) { return []; }
-  }
-  function saveCyCustomMemos(list) {
-    localStorage.setItem('sea_salt_cy_memos', JSON.stringify(list));
-    renderCyMemosList();
-  }
-  function renderCyMemosList() {
-    var cont = document.getElementById('cy-memos-custom-container');
-    if (!cont) return;
-    var list = getCyCustomMemos();
-    if (list.length === 0) {
-      cont.innerHTML = '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">备忘录安安静静的，还没有写下任何心事。<br>轻点下方按钮写第一条专属心事吧。</div>';
-      return;
-    }
-    cont.innerHTML = list.map(function(m, i) {
-      return '<div class="memo-item"><div class="memo-item-title"><span>' + m.title + '</span><span style="color:#ff3b30;cursor:pointer;" onclick="deleteCyMemo(' + i + ')">删除</span></div><div class="memo-item-body">' + m.body + '</div></div>';
-    }).join('');
-  }
-  function promptNewCyMemo() {
-    openSheetModalCustom("📝 记一条秘密备忘心事", "写下锁屏下偷偷藏起的心事", `
-      <div style="background:var(--glass-card); border-radius:18px; padding:18px; margin-bottom:14px;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">备忘标题：</div>
-        <input id="cy-new-memo-title" placeholder="例如：关于 TA 的偏爱清单 / 悄悄记下的小心事" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); margin-bottom:12px; font-size:14px; box-sizing:border-box;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">心事内容：</div>
-        <textarea id="cy-new-memo-body" placeholder="写下真实动人的心声..." style="width:100%; height:90px; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); font-size:13px; resize:none; box-sizing:border-box;"></textarea>
-      </div>
-      <button class="ios-big-btn" onclick="saveNewCyMemoAction()">保存至秘密备忘录</button>
-    `);
-  }
-  function saveNewCyMemoAction() {
-    var t = document.getElementById('cy-new-memo-title').value.trim();
-    var b = document.getElementById('cy-new-memo-body').value.trim();
-    if (!t || !b) return alert('请把标题和内容写完整哦~');
-    var list = getCyCustomMemos();
-    list.unshift({ title: t, body: b });
-    saveCyCustomMemos(list);
-    closeSheet();
-  }
-  function deleteCyMemo(idx) {
-    var list = getCyCustomMemos();
-    list.splice(idx, 1);
-    saveCyCustomMemos(list);
-  }
 
   // 搜索记录自填
-  function getCyCustomSafari() {
-    try { return JSON.parse(localStorage.getItem('sea_salt_cy_safari') || '[]'); } catch(e) { return []; }
-  }
-  function saveCyCustomSafari(list) {
-    localStorage.setItem('sea_salt_cy_safari', JSON.stringify(list));
-    renderCySafariList();
-  }
-  function renderCySafariList() {
-    var cont = document.getElementById('cy-safari-custom-container');
-    if (!cont) return;
-    var list = getCyCustomSafari();
-    if (list.length === 0) {
-      cont.innerHTML = '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">搜索栏空空如也，还没有任何搜索痕迹。<br>点击下方记一条偷偷搜索的日常吧。</div>';
-      return;
-    }
-    cont.innerHTML = list.map(function(s, i) {
-      return '<div class="ios-row-item"><div class="ios-row-title">“' + s.query + '”</div><div class="ios-row-detail">' + s.time + '</div><span style="color:#ff3b30;cursor:pointer;font-size:12px;margin-left:8px;" onclick="deleteCySafari(' + i + ')">删除</span></div>';
-    }).join('');
-  }
-  function promptNewCySearch() {
-    openSheetModalCustom("🔍 记一条偷偷搜索痕迹", "写下偷偷搜索的小心思", `
-      <div style="background:var(--glass-card); border-radius:18px; padding:18px; margin-bottom:14px;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">搜索词条：</div>
-        <input id="cy-new-search-query" placeholder="例如：女朋友生气了怎么不动声色哄好" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); margin-bottom:12px; font-size:14px; box-sizing:border-box;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">搜索时间备注：</div>
-        <input id="cy-new-search-time" placeholder="例如：昨天 22:15 / 刚刚" value="刚刚" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); font-size:13px; box-sizing:border-box;">
-      </div>
-      <button class="ios-big-btn" onclick="saveNewCySearchAction()">记录至搜索历史</button>
-    `);
-  }
-  function saveNewCySearchAction() {
-    var q = document.getElementById('cy-new-search-query').value.trim();
-    var tm = document.getElementById('cy-new-search-time').value.trim() || '刚刚';
-    if (!q) return alert('请输入搜索内容~');
-    var list = getCyCustomSafari();
-    list.unshift({ query: q, time: tm });
-    saveCyCustomSafari(list);
-    closeSheet();
-  }
-  function deleteCySafari(idx) {
-    var list = getCyCustomSafari();
-    list.splice(idx, 1);
-    saveCyCustomSafari(list);
-  }
 
   // 恋爱账单自填
-  function getCyCustomWallet() {
-    try { return JSON.parse(localStorage.getItem('sea_salt_cy_wallet') || '[]'); } catch(e) { return []; }
-  }
-  function saveCyCustomWallet(list) {
-    localStorage.setItem('sea_salt_cy_wallet', JSON.stringify(list));
-    renderCyWalletList();
-  }
-  function renderCyWalletList() {
-    var cont = document.getElementById('cy-wallet-custom-container');
-    if (!cont) return;
-    var list = getCyCustomWallet();
-    if (list.length === 0) {
-      cont.innerHTML = '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">账单还是干干净净的白纸。<br>点击下方记一笔你们一起度过的浪漫花销吧。</div>';
-      return;
-    }
-    cont.innerHTML = list.map(function(w, i) {
-      return '<div class="ios-row-item"><div class="ios-row-title">' + w.name + '</div><div class="ios-row-detail" style="color:#ff3b30;font-weight:600;">' + w.amount + '</div><span style="color:#8e8e93;cursor:pointer;font-size:12px;margin-left:8px;" onclick="deleteCyWallet(' + i + ')">✕</span></div>';
-    }).join('');
-  }
-  function promptNewCyBill() {
-    openSheetModalCustom("💳 记一笔恋爱账单", "记录专属二人世界的每一分心动花费", `
-      <div style="background:var(--glass-card); border-radius:18px; padding:18px; margin-bottom:14px;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">消费品名：</div>
-        <input id="cy-new-bill-name" placeholder="例如：初冬第一束白山茶 / 微糖红茶拿铁" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); margin-bottom:12px; font-size:14px; box-sizing:border-box;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">金额 (例如 - ¥ 52.00)：</div>
-        <input id="cy-new-bill-amount" placeholder="- ¥ 52.00" value="- ¥ " style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); font-size:14px; box-sizing:border-box;">
-      </div>
-      <button class="ios-big-btn" onclick="saveNewCyBillAction()">保存账单</button>
-    `);
-  }
-  function saveNewCyBillAction() {
-    var n = document.getElementById('cy-new-bill-name').value.trim();
-    var a = document.getElementById('cy-new-bill-amount').value.trim();
-    if (!n) return alert('请输入消费名称~');
-    var list = getCyCustomWallet();
-    list.unshift({ name: n, amount: a });
-    saveCyCustomWallet(list);
-    closeSheet();
-  }
-  function deleteCyWallet(idx) {
-    var list = getCyCustomWallet();
-    list.splice(idx, 1);
-    saveCyCustomWallet(list);
-  }
 
   function selectPresetVoice(id, name) {
     localStorage.setItem('sea_salt_voice_id', id);
     var input = document.getElementById('sub-voice-id');
     if (input) input.value = id;
-    alert('已选择音色：' + name);
+    appToast('已选择音色：' + name, '🎙️');
     openIosSubpage('voice');
   }
 
@@ -6702,7 +6628,7 @@ function escapeHtml(str) {
     localStorage.setItem('sea_salt_voice_group', group);
     localStorage.setItem('sea_salt_voice_key', key);
     if (voiceId) localStorage.setItem('sea_salt_voice_id', voiceId);
-    alert('🎙️ MiniMax 语音与专属音色已保存！');
+    appToast('MiniMax 语音与专属音色已保存', '🎙️');
     closeIosSubpage();
   }
 
@@ -6717,7 +6643,7 @@ function escapeHtml(str) {
       const main = document.getElementById('ios-profile-avatar');
       if (prev) prev.src = dataUrl;
       if (main) main.src = dataUrl;
-      alert('🌸 个人名片头像已更换！');
+      appToast('个人名片头像已更换', '🌸');
     };
     reader.readAsDataURL(file);
   }
@@ -6734,7 +6660,6 @@ function escapeHtml(str) {
       }
     });
   }
-
 
   // ================= 纯白纸 World Book 引擎 (完全由你亲手自定义) =================
   let currentWbCategory = 'global';
@@ -6827,84 +6752,71 @@ function escapeHtml(str) {
     container.innerHTML = html;
   }
 
+
+
+
+
+
+
+
+
+// ================= 世界书 · 大单页编辑器 =================
+  let wbEditMode = 'new';
+  let wbEditIdx = -1;
+
   function promptAddNewWorldBookEntry() {
-    openSheetModalCustom("📖 新建设定条目", "写入独属于你们的世界设定", `
-      <div style="background: var(--glass-card); border-radius: 18px; padding: 18px; border: 1px solid var(--glass-border); margin-bottom: 16px;">
-        <div style="font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px;">条目标题 (例如：专属暗号 / 纪念日新规矩)：</div>
-        <input id="wb-input-title" type="text" placeholder="输入条目标题" style="width: 100%; padding: 8px 12px; font-size: 14px; font-weight: 600; color: var(--text-main); border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.7); box-sizing: border-box; margin-bottom: 12px;">
-
-        <div style="font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px;">设定内容 (给 AI 的灵魂指令)：</div>
-        <textarea id="wb-input-content" placeholder="输入具体的设定、故事、禁忌或性格细节..." style="width: 100%; height: 95px; padding: 8px 12px; font-size: 13px; line-height: 1.5; color: var(--text-main); border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.7); resize: none; box-sizing: border-box; margin-bottom: 12px;"></textarea>
-
-        <div style="font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px;">触发关键词 (可选，留空则始终生效)：</div>
-        <input id="wb-input-keyword" type="text" placeholder="例如：吃醋, 生气, 抱抱" style="width: 100%; padding: 8px 12px; font-size: 13px; color: var(--accent-deep); border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.7); box-sizing: border-box;">
-      </div>
-      <button class="ios-big-btn" onclick="saveNewWorldBookEntry()"><svg class="ui-icon ui-icon-md" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg> 保存并载入世界书</button>
-    `);
-  }
-
-  function saveNewWorldBookEntry() {
-    const title = document.getElementById('wb-input-title').value.trim();
-    const content = document.getElementById('wb-input-content').value.trim();
-    const keyword = document.getElementById('wb-input-keyword').value.trim();
-
-    if (!title || !content) {
-      alert('请把标题和内容填写完整哦~');
-      return;
-    }
-
-    const list = getPureWorldBook(currentWbCategory);
-    list.unshift({ title, content, keyword });
-    savePureWorldBook(currentWbCategory, list);
-
-    closeSheet();
-    // 立即刷新三级子页面的列表，并且让滚动条平滑回到最顶端呈现刚写的内容
-    renderWbEntriesList();
-    refreshWbEntryCounts();
-    const scrollBox = document.getElementById('wb-sub-entries-container');
-    if (scrollBox) scrollBox.scrollTop = 0;
+    wbEditMode = 'new'; wbEditIdx = -1;
+    document.getElementById('wb-editor-title-text').textContent = '新建设定';
+    document.getElementById('wb-ed-title').value = '';
+    document.getElementById('wb-ed-content').value = '';
+    document.getElementById('wb-ed-keyword').value = '';
+    document.getElementById('wb-editor-subpage').classList.add('is-open');
   }
 
   function editWorldBookEntry(idx) {
     const list = getPureWorldBook(currentWbCategory);
     const item = list[idx];
     if (!item) return;
-
-    openSheetModalCustom("✎ 编辑设定条目", "修改这条世界设定", `
-      <div style="background: var(--glass-card); border-radius: 18px; padding: 18px; border: 1px solid var(--glass-border); margin-bottom: 16px;">
-        <div style="font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px;">条目标题：</div>
-        <input id="wb-edit-title" type="text" value="${item.title}" style="width: 100%; padding: 8px 12px; font-size: 14px; font-weight: 600; color: var(--text-main); border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.7); box-sizing: border-box; margin-bottom: 12px;">
-
-        <div style="font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px;">设定内容：</div>
-        <textarea id="wb-edit-content" style="width: 100%; height: 95px; padding: 8px 12px; font-size: 13px; line-height: 1.5; color: var(--text-main); border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.7); resize: none; box-sizing: border-box; margin-bottom: 12px;">${item.content}</textarea>
-
-        <div style="font-size: 11.5px; color: var(--text-sub); margin-bottom: 4px;">触发关键词：</div>
-        <input id="wb-edit-keyword" type="text" value="${item.keyword || ''}" style="width: 100%; padding: 8px 12px; font-size: 13px; color: var(--accent-deep); border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.7); box-sizing: border-box;">
-      </div>
-      <button class="ios-big-btn" onclick="saveEditedWorldBookEntry(${idx})"><svg class="ui-icon ui-icon-md" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg> 更新设定条目</button>
-    `);
+    wbEditMode = 'edit'; wbEditIdx = idx;
+    document.getElementById('wb-editor-title-text').textContent = '编辑设定';
+    document.getElementById('wb-ed-title').value = item.title || '';
+    document.getElementById('wb-ed-content').value = item.content || '';
+    document.getElementById('wb-ed-keyword').value = item.keyword || '';
+    document.getElementById('wb-editor-subpage').classList.add('is-open');
   }
 
-  function saveEditedWorldBookEntry(idx) {
-    const title = document.getElementById('wb-edit-title').value.trim();
-    const content = document.getElementById('wb-edit-content').value.trim();
-    const keyword = document.getElementById('wb-edit-keyword').value.trim();
+  function closeWbEditor() {
+    document.getElementById('wb-editor-subpage').classList.remove('is-open');
+  }
+
+  function saveWbEditor() {
+    const title = document.getElementById('wb-ed-title').value.trim();
+    const content = document.getElementById('wb-ed-content').value.trim();
+    const keyword = document.getElementById('wb-ed-keyword').value.trim();
 
     if (!title || !content) {
-      alert('请把标题和内容填写完整~');
+      appToast('请把标题和内容填写完整~', '✍️');
       return;
     }
 
     const list = getPureWorldBook(currentWbCategory);
-    list[idx] = { title, content, keyword };
+    if (wbEditMode === 'edit' && wbEditIdx >= 0 && list[wbEditIdx]) {
+      list[wbEditIdx] = { title, content, keyword };
+    } else {
+      list.unshift({ title, content, keyword });
+    }
     savePureWorldBook(currentWbCategory, list);
+    appToast('已载入世界书', '📖');
 
-    closeSheet();
+    closeWbEditor();
     renderWbEntriesList();
+    refreshWbEntryCounts();
+    const scrollBox = document.getElementById('wb-sub-entries-container');
+    if (scrollBox) scrollBox.scrollTop = 0;
   }
 
-  function deleteWorldBookEntry(idx) {
-    if (!confirm('确定要删除这条世界设定吗？')) return;
+  async function deleteWorldBookEntry(idx) {
+    if (!(await appConfirm({ title: '删除设定', text: '确定要删除这条世界设定吗？', okText: '删除', danger: true }))) return;
     const list = getPureWorldBook(currentWbCategory);
     list.splice(idx, 1);
     savePureWorldBook(currentWbCategory, list);
@@ -6935,179 +6847,14 @@ function escapeHtml(str) {
     }
   })();
 
-
   // ================= 查手机系统 (月白暗格 · 100% 空白自填引擎) =================
   let isCyPhoneUnlocked = false;
 
   // 1. 专属随身听歌单自填 (初始空白)
-  function getCyCustomVinyl() {
-    try { return JSON.parse(localStorage.getItem('sea_salt_cy_vinyl_list') || '[]'); } catch(e) { return []; }
-  }
-  function saveCyCustomVinyl(list) {
-    localStorage.setItem('sea_salt_cy_vinyl_list', JSON.stringify(list));
-    renderCyVinylList();
-  }
-  function renderCyVinylList() {
-    var cont = document.getElementById('cy-vinyl-custom-container');
-    if (!cont) return;
-    var list = getCyCustomVinyl();
-    if (list.length === 0) {
-      cont.innerHTML = '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">随身听歌单还是空白的。<br>点击下方按钮添加第一首耳机里单曲循环的歌吧。</div>';
-      return;
-    }
-    cont.innerHTML = list.map(function(v, i) {
-      return `
-        <div class="ios-row-item">
-          <div class="ios-row-icon" style="background: #3a8ee6;">
-            <svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="2.5"></circle><circle cx="17.5" cy="15.5" r="2.5"></circle><path d="M8 17V5l12-2v12"></path></svg>
-          </div>
-          <div class="ios-row-title">《${v.title}》</div>
-          <div class="ios-row-detail">${v.tag || '单曲循环 ♫'}</div>
-          <span style="color:#ff3b30;cursor:pointer;font-size:12px;margin-left:8px;" onclick="deleteCyVinyl(${i})">删除</span>
-        </div>
-      `;
-    }).join('');
-  }
-  function promptNewCyVinyl() {
-    openSheetModalCustom("🎵 添加随身听私密曲目", "记录耳机里偷偷单曲循环的旋律", `
-      <div style="background:var(--glass-card); border-radius:18px; padding:18px; margin-bottom:14px;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">歌曲名称：</div>
-        <input id="cy-new-vinyl-title" placeholder="例如：晴朗黄昏与海风" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); margin-bottom:12px; font-size:14px; box-sizing:border-box;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">状态备注：</div>
-        <input id="cy-new-vinyl-tag" placeholder="例如：正在播放 ♫ / 置顶喜爱 ♥" value="正在播放 ♫" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); font-size:13px; box-sizing:border-box;">
-      </div>
-      <button class="ios-big-btn" onclick="saveNewCyVinylAction()">添加至随身听歌单</button>
-    `);
-  }
-  function saveNewCyVinylAction() {
-    var t = document.getElementById('cy-new-vinyl-title').value.trim().replace(/^[《“"]|[》”"]$/g, '');
-    var tg = document.getElementById('cy-new-vinyl-tag').value.trim() || '单曲循环 ♫';
-    if (!t) return alert('请输入歌曲名称~');
-    var list = getCyCustomVinyl();
-    list.unshift({ title: t, tag: tg });
-    saveCyCustomVinyl(list);
-    closeSheet();
-  }
-  function deleteCyVinyl(idx) {
-    var list = getCyCustomVinyl();
-    list.splice(idx, 1);
-    saveCyCustomVinyl(list);
-  }
 
   // 2. 私密相册自填 (初始空白)
-  function getCyCustomPhotos() {
-    try { return JSON.parse(localStorage.getItem('sea_salt_cy_photos_list') || '[]'); } catch(e) { return []; }
-  }
-  function saveCyCustomPhotos(list) {
-    localStorage.setItem('sea_salt_cy_photos_list', JSON.stringify(list));
-    renderCyPhotosList();
-  }
-  function renderCyPhotosList() {
-    var cont = document.getElementById('cy-photos-custom-container');
-    if (!cont) return;
-    var list = getCyCustomPhotos();
-    if (list.length === 0) {
-      cont.innerHTML = '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">私密相册空空如也，还没有收藏任何瞬间。<br>点击下方按钮记录抓拍画面或上传照片吧。</div>';
-      return;
-    }
-    cont.innerHTML = list.map(function(p, i) {
-      return `
-        <div class="memo-item">
-          <div class="memo-item-title">
-            <span>📷 ${p.title}</span>
-            <span style="color:#ff3b30;cursor:pointer;" onclick="deleteCyPhoto(${i})">删除</span>
-          </div>
-          ${p.img ? `<img src="${p.img}" style="width:100%; max-height:180px; object-fit:cover; border-radius:12px; margin:6px 0;">` : ''}
-          <div class="memo-item-body">${p.desc}</div>
-        </div>
-      `;
-    }).join('');
-  }
-  function promptNewCyPhoto() {
-    openSheetModalCustom("📷 记一帧私密相册画面", "定格眼底偷偷珍藏的瞬间", `
-      <div style="background:var(--glass-card); border-radius:18px; padding:18px; margin-bottom:14px;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">画面标题：</div>
-        <input id="cy-new-photo-title" placeholder="例如：海边看晚霞的侧影 / 喝奶茶的抓拍" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); margin-bottom:12px; font-size:14px; box-sizing:border-box;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">抓拍备注与心情：</div>
-        <textarea id="cy-new-photo-desc" placeholder="写下拍下这一幕时的心情..." style="width:100%; height:80px; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); font-size:13px; resize:none; box-sizing:border-box;"></textarea>
-      </div>
-      <button class="ios-big-btn" onclick="saveNewCyPhotoAction()">保存至私密相册</button>
-    `);
-  }
-  function saveNewCyPhotoAction() {
-    var t = document.getElementById('cy-new-photo-title').value.trim();
-    var d = document.getElementById('cy-new-photo-desc').value.trim();
-    if (!t) return alert('请填写画面标题哦~');
-    var list = getCyCustomPhotos();
-    list.unshift({ title: t, desc: d || '悄悄藏在心底的瞬间。' });
-    saveCyCustomPhotos(list);
-    closeSheet();
-  }
-  function deleteCyPhoto(idx) {
-    var list = getCyCustomPhotos();
-    list.splice(idx, 1);
-    saveCyCustomPhotos(list);
-  }
 
   // 3. 微聊置顶私聊自填 (初始空白)
-  function getCyCustomWechat() {
-    try { return JSON.parse(localStorage.getItem('sea_salt_cy_wechat_list') || '[]'); } catch(e) { return []; }
-  }
-  function saveCyCustomWechat(list) {
-    localStorage.setItem('sea_salt_cy_wechat_list', JSON.stringify(list));
-    renderCyWechatList();
-  }
-  function renderCyWechatList() {
-    var cont = document.getElementById('cy-wechat-custom-container');
-    if (!cont) return;
-    var list = getCyCustomWechat();
-    if (list.length === 0) {
-      cont.innerHTML = '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">微聊列表还是空白的。<br>点击下方按钮添加置顶特别关心或私密消息吧。</div>';
-      return;
-    }
-    cont.innerHTML = list.map(function(w, i) {
-      return `
-        <div class="ios-row-item" style="padding: 14px 16px; background: rgba(58,142,230,0.05);">
-          <div style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; margin-right: 12px; border: 1.5px solid var(--accent-color); flex-shrink:0;">
-            <img src="apple-touch-icon.png" style="width: 100%; height: 100%; object-fit: cover;">
-          </div>
-          <div style="flex: 1; min-width:0;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span style="font-size: 14.5px; font-weight: 700; color: var(--text-main);">${w.name} ★</span>
-              <span style="font-size: 11px; color: var(--accent-color);">${w.time || '置顶'}</span>
-            </div>
-            <div style="font-size: 12.5px; color: var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${w.msg}</div>
-          </div>
-          <span style="color:#ff3b30;cursor:pointer;font-size:12px;margin-left:10px;" onclick="deleteCyWechat(${i})">删除</span>
-        </div>
-      `;
-    }).join('');
-  }
-  function promptNewCyWechat() {
-    openSheetModalCustom("💬 添加微聊置顶消息", "定制虚拟手机里的置顶特别关心对话", `
-      <div style="background:var(--glass-card); border-radius:18px; padding:18px; margin-bottom:14px;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">置顶备注昵称：</div>
-        <input id="cy-new-wx-name" placeholder="例如：小朋友 / 唯一置顶" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); margin-bottom:12px; font-size:14px; box-sizing:border-box;">
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:4px;">最新消息内容：</div>
-        <input id="cy-new-wx-msg" placeholder="例如：[置顶特别关心] 到家记得发消息给我" style="width:100%; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); font-size:13px; box-sizing:border-box;">
-      </div>
-      <button class="ios-big-btn" onclick="saveNewCyWechatAction()">保存至微聊置顶</button>
-    `);
-  }
-  function saveNewCyWechatAction() {
-    var n = document.getElementById('cy-new-wx-name').value.trim();
-    var m = document.getElementById('cy-new-wx-msg').value.trim();
-    if (!n || !m) return alert('请填写备注昵称和消息内容哦~');
-    var list = getCyCustomWechat();
-    list.unshift({ name: n, msg: m, time: '刚刚' });
-    saveCyCustomWechat(list);
-    closeSheet();
-  }
-  function deleteCyWechat(idx) {
-    var list = getCyCustomWechat();
-    list.splice(idx, 1);
-    saveCyCustomWechat(list);
-  }
 
   // 4. 灵魂世界书 (纯空白初始)
   const defaultLorebookEntries = [];
@@ -7148,7 +6895,6 @@ function escapeHtml(str) {
   function closeCyPhone() {
     const modal = document.getElementById('cy-virtual-phone');
     if (modal) modal.classList.remove('is-open');
-    closeCyAppSubpage();
   }
 
   function unlockCyPhone() {
@@ -7156,109 +6902,7 @@ function escapeHtml(str) {
     document.getElementById('cy-lockscreen-view').classList.add('unlocked');
   }
 
-  function openCyAppSubpage(appName) {
-    const subpage = document.getElementById('cy-app-subpage-modal');
-    const titleEl = document.getElementById('cy-subpage-title');
-    const contentBox = document.getElementById('cy-subpage-content-box');
-    if (!subpage || !contentBox) return;
-
-    if (appName === 'vinyl') {
-      titleEl.textContent = "山茶唱片 · 私密随身听";
-      contentBox.innerHTML = `
-        <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">耳机里单曲循环的私密歌单（初始空白，可自由添加）：</div>
-        <div id="cy-vinyl-custom-container" class="ios-group-card"></div>
-        <button class="ios-big-btn" onclick="promptNewCyVinyl()" style="margin-top: 14px;">＋ 添加一首随身听私藏曲目</button>
-      `;
-    } else if (appName === 'memos') {
-      titleEl.textContent = "秘密备忘录";
-      contentBox.innerHTML = `
-        <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">手机锁屏下的真实心事（仅对你可见 ★）</div>
-        <div id="cy-memos-custom-container" class="memo-list"></div>
-        <button class="ios-big-btn" onclick="promptNewCyMemo()" style="margin-top: 14px;">＋ 写一条秘密备忘录心事</button>
-      `;
-    } else if (appName === 'safari') {
-      titleEl.textContent = "Safari 搜索历史";
-      contentBox.innerHTML = `
-        <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">搜索引擎里的偷偷记录：</div>
-        <div id="cy-safari-custom-container" class="ios-group-card"></div>
-        <button class="ios-big-btn" onclick="promptNewCySearch()" style="margin-top: 14px;">＋ 记一条偷偷搜索的痕迹</button>
-      `;
-    } else if (appName === 'wallet') {
-      titleEl.textContent = "恋爱账单消费";
-      contentBox.innerHTML = `
-        <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">每一笔消费，都记录着同频的心跳：</div>
-        <div id="cy-wallet-custom-container" class="ios-group-card"></div>
-        <button class="ios-big-btn" onclick="promptNewCyBill()" style="margin-top: 14px;">＋ 记录一笔属于两人的浪漫开销</button>
-      `;
-    } else if (appName === 'photos') {
-      titleEl.textContent = "私密相册";
-      contentBox.innerHTML = `
-        <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">加密相册【已免密自动解锁】</div>
-        <div id="cy-photos-custom-container" class="memo-list"></div>
-        <button class="ios-big-btn" onclick="promptNewCyPhoto()" style="margin-top: 14px;">＋ 记录一帧私密相册瞬间</button>
-        <button class="ios-big-btn ios-big-btn-secondary" onclick="closeCyAppSubpage(); closeCyPhone(); scrollToPage(1);" style="margin-top: 10px;">前往第二页拾光拍立得放新合照 ›</button>
-      `;
-    } else if (appName === 'wechat') {
-      titleEl.textContent = "微聊 · 置顶私聊";
-      contentBox.innerHTML = `
-        <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">置顶特别关心与私密会话：</div>
-        <div id="cy-wechat-custom-container" class="ios-group-card"></div>
-        <button class="ios-big-btn" onclick="promptNewCyWechat()" style="margin-top: 14px;">＋ 添加一条置顶私聊记录</button>
-        <button class="ios-big-btn ios-big-btn-secondary" onclick="closeCyAppSubpage(); closeCyPhone(); openPocketChat();" style="margin-top: 10px;">立即进入山茶信笺对话 ›</button>
-      `;
-    } else if (appName === 'lorebook') {
-      renderLorebookInsideSubpage();
-    }
-
-    if (appName === 'memos') renderCyMemosList();
-    if (appName === 'safari') renderCySafariList();
-    if (appName === 'wallet') renderCyWalletList();
-    if (appName === 'vinyl') renderCyVinylList();
-    if (appName === 'photos') renderCyPhotosList();
-    if (appName === 'wechat') renderCyWechatList();
-
-    subpage.classList.add('is-open');
-  }
-
-  function closeCyAppSubpage() {
-    const subpage = document.getElementById('cy-app-subpage-modal');
-    if (subpage) subpage.classList.remove('is-open');
-  }
-
   // 渲染世界书条目列表与新增
-  function renderLorebookInsideSubpage() {
-    const titleEl = document.getElementById('cy-subpage-title');
-    const contentBox = document.getElementById('cy-subpage-content-box');
-    titleEl.textContent = "灵魂世界书 · 专属内核";
-
-    const entries = getLorebook();
-    let entriesHtml = entries.length === 0
-      ? '<div style="text-align:center; padding:30px 10px; color:var(--text-sub); font-size:12.5px;">世界书还是纯净的白纸。<br>点击下方按钮亲手写下第一条专属设定吧。</div>'
-      : entries.map((e, idx) => `
-      <div class="lore-entry-card">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <span class="lore-tag-chip">${e.tag || '专属记忆'}</span>
-          <span style="font-size: 11px; color: #ff5c5c; cursor: pointer;" onclick="deleteLoreEntry('${e.id}')">删除</span>
-        </div>
-        <div class="lore-title">${e.title}</div>
-        <div class="lore-body">${e.body}</div>
-      </div>
-    `).join('');
-
-    contentBox.innerHTML = `
-      <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px;">
-        📖 记录着 TA 的完整人设内核、身世背景与独家记忆。你可以随时添加新条目，让 TA 越来越懂你。
-      </div>
-      
-      <div id="lore-entries-list">${entriesHtml}</div>
-
-      <!-- 新增世界书条目卡片 -->
-      <button class="ios-big-btn" onclick="promptNewLoreEntry()" style="margin-top: 14px;">
-        <svg class="ui-icon ui-icon-md" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        写入新的世界书条目
-      </button>
-    `;
-  }
 
   function promptNewLoreEntry() {
     openSheetModalCustom("📖 写入新的世界书条目", "永久铭记关于彼此的新设定与新约定", `
@@ -7282,7 +6926,7 @@ function escapeHtml(str) {
     const body = document.getElementById('new-lore-body').value.trim();
 
     if (!title || !body) {
-      alert('请把标题和内容写完整哦~');
+      appToast('请把标题和内容写完整哦~', '✍️');
       return;
     }
 
@@ -7296,16 +6940,14 @@ function escapeHtml(str) {
 
     saveLorebook(entries);
     closeSheet();
-    alert('🎉 新设定已成功载入灵魂秘卷！');
-    renderLorebookInsideSubpage();
+    appToast('新设定已成功载入灵魂秘卷', '🎉');
   }
 
-  function deleteLoreEntry(id) {
-    if (!confirm('确定要删除这条世界书条目吗？')) return;
+  async function deleteLoreEntry(id) {
+    if (!(await appConfirm({ title: '删除条目', text: '这条世界书条目将永久消失，确定吗？', okText: '删除', danger: true }))) return;
     let entries = getLorebook();
     entries = entries.filter(e => e.id !== id);
     saveLorebook(entries);
-    renderLorebookInsideSubpage();
   }
 
   // ================= 专属白山茶黑胶唱片交互与换图引擎 =================
@@ -7408,7 +7050,7 @@ function escapeHtml(str) {
       const dataUrl = evt.target.result;
       document.getElementById('vinyl-disc-cover').src = dataUrl;
       localStorage.setItem('sea_salt_vinyl_cover', dataUrl);
-      alert('🌸 唱片圆心已成功换上自选照片！');
+      appToast('唱片圆心已换上自选照片', '🌸');
     };
     reader.readAsDataURL(file);
   }
@@ -7425,30 +7067,29 @@ function escapeHtml(str) {
       const dataUrl = evt.target.result;
       document.getElementById('vinyl-card-bg').style.backgroundImage = `url(${dataUrl})`;
       localStorage.setItem('sea_salt_vinyl_bg', dataUrl);
-      alert('🖼 唱片卡片背景氛围图已更新！');
+      appToast('唱片背景氛围图已更新', '🖼');
     };
     reader.readAsDataURL(file);
   }
 
   // 重置回纯净白山茶
-  function resetVinylArt() {
-    if (!confirm('确定要恢复默认的纯净白山茶唱片与微光背景吗？')) return;
+  async function resetVinylArt() {
+    if (!(await appConfirm({ title: '恢复默认', text: '将恢复默认的纯净白山茶唱片与微光背景，自定义的圆心照片与背景图会被清除。', okText: '恢复', danger: true }))) return;
     localStorage.removeItem('sea_salt_vinyl_cover');
     localStorage.removeItem('sea_salt_vinyl_bg');
     document.getElementById('vinyl-disc-cover').src = 'apple-touch-icon.png';
     document.getElementById('vinyl-card-bg').style.backgroundImage = '';
-    alert('已恢复为纯净白山茶经典唱片！');
+    appToast('已恢复为纯净白山茶经典唱片', '🌸');
   }
 
   initVinylWidget();
 
-
   // 恢复桌面默认排版与位置
-  function resetAllDesktopLayouts() {
-    if (!confirm('确定要恢复桌面默认排版吗？')) return;
+  async function resetAllDesktopLayouts() {
+    if (!(await appConfirm({ title: '恢复默认排版', text: '桌面将恢复为默认的优雅布局，你手动调整过的图标位置会重置。', okText: '恢复', danger: true }))) return;
     localStorage.removeItem('sea_salt_treasured_layout_v2');
     renderAllPages();
-    alert('✨ 桌面排版已恢复为默认优雅布局！');
+    appToast('桌面排版已恢复为默认布局', '✨');
   }
 
   // 页面初始化
@@ -7629,7 +7270,7 @@ function escapeHtml(str) {
     var input = document.getElementById('vinyl-new-quote-input');
     if (!input) return;
     var val = input.value.trim();
-    if (!val) return alert('请写下一句心声哦~');
+    if (!val) return appToast('请写下一句心声哦~', '💭');
     localStorage.setItem('sea_salt_vinyl_lyric_stream', val);
     var el = document.getElementById('vinyl-lyric-stream-text');
     if (el) el.textContent = val;
@@ -7673,7 +7314,6 @@ function escapeHtml(str) {
     initTripicsImages();
     initVinylLyricQuote();
   }, 100);
-
 
   // ================= 第四页新增：星星罐 · 今夜月相 · 呼吸 =================
   var SJ_KEY = 'sea_salt_star_jar';
@@ -7837,8 +7477,8 @@ function escapeHtml(str) {
     showToast('一颗星落进罐子里了');
   }
 
-  function removeStarFromJar(idx) {
-    if (!confirm('把这颗星从罐子里取出来吗？')) return;
+  async function removeStarFromJar(idx) {
+    if (!(await appConfirm({ title: '取出星星', text: '把这颗星从罐子里取出来吗？', okText: '取出' }))) return;
     var list = sjLoad();
     list.splice(idx, 1);
     sjSave(list);
@@ -8014,7 +7654,6 @@ function escapeHtml(str) {
   }
   initNightWidgets();
   setInterval(renderMoonCard, 10 * 60 * 1000);
-
 
   // ================= 第四页深度升级：信号守护中心 (DRIFT.LOG) & 沉浸白噪 (QUIET.ROOM) =================
   var SIGNAL_KEY = 'sea_salt_daily_signal';
@@ -8667,7 +8306,7 @@ function escapeHtml(str) {
     } catch(e) {}
   })();
   function psGetList(){ var k=psPersonaKey(); if(!k) return []; var a=psReadJSON(k,[]); return Array.isArray(a)?a:[]; }
-  function psSaveList(arr){ var k=psPersonaKey(); if(!k){ alert('还没有登录过山茶信笺，先去信笺里注册/登录一次，人设才有归属的账号哦'); return false; } localStorage.setItem(k, JSON.stringify(arr)); return true; }
+  function psSaveList(arr){ var k=psPersonaKey(); if(!k){ appToast('先去信笺里注册/登录一次，人设才有归属的账号哦', '⚠️'); return false; } localStorage.setItem(k, JSON.stringify(arr)); return true; }
   function psInitial(n){ return (n||'').trim().charAt(0) || '茶'; }
   function psAvatarHtml(p){
     if(p && p.avatar) return '<img src="'+p.avatar+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover;">';
@@ -8754,7 +8393,7 @@ function escapeHtml(str) {
     };
     document.getElementById('ps-save').onclick = function(){
       var name = document.getElementById('ps-f-name').value.trim();
-      if(!name){ alert('总得有个名字'); return; }
+      if(!name){ appToast('总得有个名字', '✍️'); return; }
       p.name = name;
       p.remark = document.getElementById('ps-f-remark').value.trim();
       p.wxid = document.getElementById('ps-f-wxid').value.trim() || p.wxid;
@@ -8768,14 +8407,16 @@ function escapeHtml(str) {
       if(isNew) cur.push(p);
       else { var at = -1; for(var i=0;i<cur.length;i++){ if(cur[i].id===p.id){ at=i; break; } } if(at>=0) cur[at]=p; else cur.push(p); }
       if(psSaveList(cur)){
-        var msg = '已保存 ♡ 信笺里搜「'+p.wxid+'」找到 TA';
-        if(window.toast) window.toast(msg); else alert(msg);
+        appToast('已保存 ♡ 信笺里搜「'+p.wxid+'」找到 TA', '♡');
         window.renderPersonaList();
       }
     };
     var delBtn = document.getElementById('ps-del');
     if(delBtn) delBtn.onclick = function(){
-      if(!confirm('确定删除「'+(p.remark||p.name)+'」吗？聊天记录会保留，但这个人会从列表消失。')) return;
+      appConfirm({ title: '删除人设', text: '确定删除「'+(p.remark||p.name)+'」吗？聊天记录会保留，但这个人会从列表消失。', okText: '删除', danger: true }).then(function(ok){ if(!ok) return;
+        psSaveList(psGetList().filter(function(x){ return x.id !== p.id; }));
+        window.renderPersonaList();
+      });
       psSaveList(psGetList().filter(function(x){ return x.id !== p.id; }));
       window.renderPersonaList();
     };
