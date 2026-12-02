@@ -6035,18 +6035,28 @@ function openOfflineMode(p) {
         if (!plusMenu.classList.contains('hidden')) { plusMenu.classList.add('hidden'); return; }
         const st2 = offlineStateOf(p);
         const canRetry = (st2.log || []).some(t => t.role === 'ai');
+        // 重试目标：last=重试最后一条（默认），prev=重试倒数第二条
+        const target = plusMenu._retryTarget || 'last';
         plusMenu.innerHTML = `
           <div class="of-drawer-grid">
             <div class="of-drawer-item" id="of-menu-retry" style="${canRetry ? '' : 'opacity:.4;'}">
               <div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div>
               <span>重新生成</span>
             </div>
+            <div class="of-drawer-item" id="of-menu-target">
+              <div class="dr-ico" style="font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;">${target === 'last' ? '▼' : '▲'}</div>
+              <span>${target === 'last' ? '重试最新一段' : '重试上一段'}</span>
+            </div>
           </div>`;
         plusMenu.classList.remove('hidden');
         document.getElementById('of-menu-retry').onclick = () => {
           plusMenu.classList.add('hidden');
-          if (canRetry) offlineRetryLast(p);
+          if (canRetry) offlineRetryLast(p, target);
           else toast('先写一句你的行动吧');
+        };
+        document.getElementById('of-menu-target').onclick = () => {
+          plusMenu._retryTarget = target === 'last' ? 'prev' : 'last';
+          $('#of-plus').onclick(); // 重开菜单刷新文案
         };
       };
 
@@ -6058,26 +6068,9 @@ function openOfflineMode(p) {
 
 /* 返回/退出时询问：保留继续 or 结束并总结（居中小卡片） */
 function offlineExitConfirm(p, backToChat) {
-  const st = offlineStateOf(p);
-  if (!st.active || !st.log.length) { backToChat(); return; }
-  const card = document.createElement('div');
-  card.className = 'of-exit-card';
-  card.innerHTML = `
-    <div class="of-exit-card-inner">
-      <div class="of-exit-title">这次线下之约…</div>
-      <div class="of-exit-sub">可以直接退出去忙别的，也可以把这次收进纪念</div>
-      <div class="of-exit-btns">
-        <button class="of-exit-btn keep">先保留，下次接着这里继续</button>
-        <button class="of-exit-btn end">结束并总结，留一张纪念卡</button>
-        <button class="of-exit-btn cancel">再玩一会儿</button>
-      </div>
-    </div>`;
-  document.body.appendChild(card);
-  const close = () => card.remove();
-  card.querySelector('.keep').onclick = () => { close(); backToChat(); };
-  card.querySelector('.end').onclick = () => { close(); endOfflineDate(p, backToChat); };
-  card.querySelector('.cancel').onclick = close;
-  card.onclick = (e) => { if (e.target === card) close(); };
+  // 阿遇规则：退出自动保留，绝不打断进行中的回复，不弹确认卡
+  savePersonas(); persist();
+  backToChat();
 }
 
 let ofSelectMode = false;
@@ -6259,7 +6252,8 @@ function renderOfflineLog(p) {
       return;
     }
     // AI 叙述段：Track 分隔 + 角色色 + 头像 + 说话高亮 + 内心便签
-    const paras = (turn.text || '').split(/\n+/).filter(Boolean);
+    // 修复大空格：去掉每段首尾空白、过滤纯空白段、限制段距（渲染层兜底）
+    const paras = (turn.text || '').split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const trackNo = st.log.slice(0, idx + 1).filter(t => t.role === 'ai' && !t.silent).length;
     const firstAi = !st.log.slice(0, idx).some(t => t.role === 'ai' && !t.silent);
     html += `<div class="of-turn of-turn-ai${selCls}" data-oidx="${idx}" data-oid="${turn.oid || ''}">${chk}
@@ -6320,7 +6314,7 @@ function renderOfflineLog(p) {
 async function offlineTurn(p, userAction) {
   const st = offlineStateOf(p);
   st.log.push({ role: 'user', text: userAction, oid: uid(), time: Date.now() });
-  savePersonas();
+  savePersonas(); persist(); // 立即落盘：退后台/杀进程也不丢记录
   renderOfflineLog(p);
 
   // typing 提示
@@ -6389,9 +6383,9 @@ ${st.sceneName && st.sceneName !== '线下之约' ? `【指定地点】${st.scen
 - ${userName} 的输入是 TA 的行动或台词，你要承接它推进剧情。**绝对禁止**替 ${userName} 做任何决定、说任何话、做任何动作、产生任何心理活动——${userName} 只能由 TA 自己输入，你一行都不能写。你只写 ${p.name} 和这个世界。
 - 这是两个人真实见面、身体在同一空间里的相处：要有距离感的变化、眼神落点、手往哪放、空气里的温度和声音、偶尔的沉默和接不上话。不是台词朗读，是面对面待着。
 - 活人感：${p.name} 不会每句都接、不会每段都深情、不会一直看着对方。会走神、会被别的事打断、会说一半停住、会做点没关系的小动作（摸杯子、看手机、理袖口）。情绪有惯性，上一段的情绪会留到下一段。
-- 对话形式：叙述段落 + ${p.name} 的台词（用「」包裹）。分 3~5 个自然段，总共**不少于** ${outLen} 字，只许多、不许少——写不够 ${outLen} 字视为失败。宁可一段写两三百字，也不要拆成五六个短段。
+- 对话形式：叙述段落 + ${p.name} 的台词（用「」包裹）。分 5~8 个自然段，总共**不少于** ${outLen} 字，只许多、不许少——写不够 ${outLen} 字视为失败。
 - **严禁白描**：不要用「她笑了」「他点点头」「风吹过」「天黑了」这种一句话带过的概括写法。每一个动作都要拆开写：手是怎么动的、停在哪、用了多大力、目光落在哪个位置、对方的反应是什么、空气里有什么声音和气味、布料和皮肤接触时的触感。把「一个瞬间」写成一段，而不是一行。
-- **长句成段，不要碎行**：每个自然段至少三五句话、一百字以上，句子之间要有因果和衔接，像小说正文一样密实。绝对禁止几个字就另起一行、一句话一段的「诗行体」。段落要写满，宁可一段写两三百字，也不要拆成五六个短段。
+- **段落节奏**：每个自然段 60~120 字，两三句话收束，段与段之间各司其职（一段动作、一段对话、一段内心、一段环境）。绝对禁止几个字就另起一行的「诗行体」，也禁止一段写两三百字挤成一坨——宁可多分段，每段短一点、密一点、各有重心。
 - 细节要具体到能看见：不说「她很紧张」，说「她把袖口捻出一道褶，又用拇指一点点抹平」；不说「他很好看」，写他此刻具体的样子——汗湿的额发、领口的褶皱、灯光落在鼻梁上的那一小块亮。
 ${mindRule}
 - 保持文风细腻克制，像散文，像文游。不要出现"你扮演""作为AI"等出戏字样。
@@ -6410,20 +6404,23 @@ ${mindRule}
   if (typing.parentNode) typing.remove();
   if (!text) text = '（风停了一瞬，好像有什么没接上……再试一次？）';
   st.log.push({ role: 'ai', text, oid: uid(), time: Date.now() });
-  savePersonas();
+  savePersonas(); persist(); // 立即落盘
   renderOfflineLog(p);
 }
 
 /* 重新生成上一段叙述：撤掉最后一条 AI 叙述，用同样的用户行动重跑 */
-function offlineRetryLast(p) {
+function offlineRetryLast(p, target) {
   const st = offlineStateOf(p);
   const log = st.log || [];
-  // 找最后一条 AI 叙述，去掉它（保留其前面的用户行动）
-  let lastAi = -1;
-  for (let i = log.length - 1; i >= 0; i--) { if (log[i].role === 'ai') { lastAi = i; break; } }
-  if (lastAi < 0) { toast('还没有可以重新生成的叙述'); return; }
-  const lastUser = log[lastAi - 1] && log[lastAi - 1].role === 'user' ? log[lastAi - 1].text : null;
-  log.splice(lastAi);
+  // 找 AI 叙述：target='prev' 时取倒数第二条，否则最后一条
+  const aiIdx = [];
+  for (let i = 0; i < log.length; i++) { if (log[i].role === 'ai') aiIdx.push(i); }
+  const lastAi = target === 'prev' ? (aiIdx.length >= 2 ? aiIdx[aiIdx.length - 2] : -1) : (aiIdx.length ? aiIdx[aiIdx.length - 1] : -1);
+  if (lastAi < 0) { toast(target === 'prev' ? '没有更早的段落可以重试' : '还没有可以重新生成的叙述'); return; }
+  // 重试上一段时：把该段之后的所有记录一并撤掉（回溯到那个节点重新展开）
+  if (target === 'prev') log.splice(lastAi);
+  // 此时 log 已截断到重试点之前，最后一条应为用户行动
+  const lastUser = log.length && log[log.length - 1].role === 'user' ? log[log.length - 1].text : null;
   savePersonas(); persist();
   renderOfflineLog(p);
   if (lastUser) {
@@ -6501,7 +6498,7 @@ ${st.sceneName && st.sceneName !== '线下之约' ? `【指定地点】${st.scen
 - 活人感：${displayOf(p).name} 不会每句都接、不会每段都深情、不会一直看着对方。会走神、会被别的事打断、会说一半停住、会做点没关系的小动作（摸杯子、看手机、理袖口）。情绪有惯性，上一段的情绪会留到下一段。
 - 对话形式：叙述段落 + ${displayOf(p).name} 的台词（用「」包裹）。分 3~5 个自然段，总共**不少于** ${outLen} 字，只许多、不许少——写不够 ${outLen} 字视为失败。宁可一段写两三百字，也不要拆成五六个短段。
 - **严禁白描**：不要用「她笑了」「他点点头」「风吹过」「天黑了」这种一句话带过的概括写法。每一个动作都要拆开写：手是怎么动的、停在哪、用了多大力、目光落在哪个位置、对方的反应是什么、空气里有什么声音和气味、布料和皮肤接触时的触感。把「一个瞬间」写成一段，而不是一行。
-- **长句成段，不要碎行**：每个自然段至少三五句话、一百字以上，句子之间要有因果和衔接，像小说正文一样密实。绝对禁止几个字就另起一行、一句话一段的「诗行体」。段落要写满，宁可一段写两三百字，也不要拆成五六个短段。
+- **段落节奏**：每个自然段 60~120 字，两三句话收束，段与段之间各司其职（一段动作、一段对话、一段内心、一段环境）。绝对禁止几个字就另起一行的「诗行体」，也禁止一段写两三百字挤成一坨——宁可多分段，每段短一点、密一点、各有重心。
 - 细节要具体到能看见：不说「她很紧张」，说「她把袖口捻出一道褶，又用拇指一点点抹平」；不说「他很好看」，写他此刻具体的样子——汗湿的额发、领口的褶皱、灯光落在鼻梁上的那一小块亮。
 ${mindRule}
 - 保持文风细腻克制，像散文，像文游。不要出现"你扮演""作为AI"等出戏字样。
@@ -6520,7 +6517,7 @@ ${mindRule}
   if (typing.parentNode) typing.remove();
   if (!text) text = '（风停了一瞬，好像有什么没接上……再试一次？）';
   st.log.push({ role: 'ai', text, oid: uid(), time: Date.now() });
-  savePersonas();
+  savePersonas(); persist(); // 立即落盘
   renderOfflineLog(p);
 }
 
@@ -6567,7 +6564,8 @@ function openOfflineMemoryViewer(p, msg) {
         if (turn.role === 'user') {
           return `<div class="of-turn of-turn-me"><span class="of-act">${esc(turn.text)}</span></div>`;
         }
-        const paras = (turn.text || '').split(/\n+/).filter(Boolean);
+        // 修复大空格：去掉每段首尾空白、过滤纯空白段、限制段距（渲染层兜底）
+    const paras = (turn.text || '').split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
         return `<div class="of-turn of-turn-ai">${paras.map(t => {
           const mMind = t.match(/^【内心】\s*(.+)$/);
           if (mMind) return `<p class="of-mind">「${esc(mMind[1])}」</p>`;
