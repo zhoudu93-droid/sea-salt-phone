@@ -1246,7 +1246,11 @@ html[data-theme="midnight"] .chat-input {
   font-size: 14.5px; line-height: 1.4;
   color: var(--text);
   max-height: 90px; overflow-y: auto;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+  caret-color: var(--accent);
 }
+.ci-field:focus { outline: none !important; box-shadow: none !important; }
 .ci-field:empty::before {
   content: attr(data-ph);
   color: var(--text-4);
@@ -1312,13 +1316,26 @@ html[data-theme="midnight"] .chat-input {
 .dr-ico svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; }
 .dr-item:active .dr-ico { transform: scale(0.92); }
 .dr-item span { font-size: 11px; color: var(--text-3); font-weight: 500; }
+/* 抽屉双面板（功能菜单 / 表情栏） */
+.dr-panel.hidden { display: none; }
+.dr-panel { display: block; }
+.dr-panel-menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; }
+.dr-panel-menu.hidden { display: none; }
+.drawer { grid-template-columns: 1fr; }
+.dr-sticker-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px 8px; border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.dr-sticker-back { font-size: 12.5px; color: var(--text-3); cursor: pointer; padding: 4px 6px; }
+.dr-sticker-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.dr-sticker-manage { font-size: 12.5px; color: var(--accent); cursor: pointer; padding: 4px 6px; font-weight: 600; }
 
 .sticker-grid {
-  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-  max-height: 32vh;
+  max-height: 38vh;
   overflow-y: auto;
   padding: 4px 2px 2px;
 }
@@ -3268,11 +3285,19 @@ html[data-theme="midnight"] .msg-quote-card {
   background: rgba(255, 255, 255, 0.05);
 }
 
-/* 输入框上方的引用条 */
+/* 输入框上方的引用条（固定贴在输入栏正上方） */
 .chat-reply-banner {
+  position: absolute;
+  bottom: calc(72px + var(--safe-b));
+  left: 14px; right: 14px;
+  z-index: 36;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 6px 14px; background: var(--card-glass);
-  border-bottom: 1px solid var(--line);
+  padding: 8px 14px; background: var(--card-glass);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
   font-size: 11.5px; color: var(--text-3);
 }
 .chat-reply-close {
@@ -3301,6 +3326,104 @@ html[data-theme="midnight"] .msg-quote-card {
 }
 .csb-btn.danger { color: var(--warn); }
 .csb-btn:active { background: var(--bg-subtle); }
+
+/* ---------------- 微信风转账页 ---------------- */
+.tf-body { background: var(--bg); }
+.tf-card {
+  margin: 14px 12px 0; padding: 22px 18px;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; box-shadow: var(--shadow-sm);
+}
+.tf-to { font-size: 14px; color: var(--text-2); margin-bottom: 14px; }
+.tf-to b { color: var(--text); }
+.tf-amt-row {
+  display: flex; align-items: baseline; gap: 6px;
+  border-bottom: 1.5px solid var(--line);
+  padding-bottom: 10px; margin-bottom: 10px;
+}
+.tf-yen { font-size: 30px; font-weight: 700; color: var(--text); }
+.tf-amt-input {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-size: 34px; font-weight: 700; color: var(--text);
+  font-family: inherit; min-width: 0;
+}
+.tf-amt-input::placeholder { color: var(--text-4); font-weight: 500; }
+.tf-balance { font-size: 12px; color: var(--text-3); margin-bottom: 16px; }
+.tf-note-input {
+  width: 100%; box-sizing: border-box;
+  border: none; outline: none; background: var(--bg-subtle, rgba(120,130,150,.07));
+  border-radius: 12px; padding: 12px 14px;
+  font-size: 13.5px; color: var(--text); font-family: inherit;
+}
+.tf-go-btn {
+  display: block; width: calc(100% - 24px); margin: 20px auto 0;
+  padding: 14px 0; border: none; border-radius: 14px;
+  background: var(--accent); color: #fff;
+  font-size: 15.5px; font-weight: 600; cursor: pointer;
+}
+.tf-go-btn:active { opacity: .85; }
+.tf-tip { text-align: center; font-size: 11px; color: var(--text-4); margin-top: 12px; }
+
+/* ---------------- 支付密码键盘 ---------------- */
+.pay-mask {
+  position: fixed; inset: 0; z-index: 1400;
+  background: rgba(20, 24, 32, 0.5);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; transition: opacity .2s ease;
+}
+.pay-mask.show { opacity: 1; }
+.pay-card {
+  width: 100%; background: #f7f8fa;
+  border-radius: 22px 22px 0 0; padding: 18px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%);
+  transition: transform .25s cubic-bezier(.16,1,.3,1);
+}
+.pay-mask.show .pay-card { transform: translateY(0); }
+.pay-title { text-align: center; font-size: 14px; font-weight: 600; color: #1c1c1e; margin-bottom: 14px; }
+.pay-dots {
+  display: flex; justify-content: center; gap: 12px; margin-bottom: 16px;
+}
+.pay-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: 1.5px solid #d0d4da;
+  transition: background .12s;
+}
+.pay-dot.filled { background: #1c1c1e; border-color: #1c1c1e; }
+.pay-keys {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  background: #eceeF1; border-radius: 14px; padding: 8px;
+}
+.pay-key {
+  height: 46px; border: none; border-radius: 10px;
+  background: #fff; font-size: 19px; font-weight: 500; color: #1c1c1e;
+  cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,.08);
+}
+.pay-key:active { background: #dfe3e8; }
+.pay-key-blank { background: transparent; box-shadow: none; }
+.pay-key-del { font-size: 17px; background: #f0f1f4; }
+.pay-cancel {
+  display: block; margin: 12px auto 0;
+  border: none; background: none; color: #8e8e93;
+  font-size: 13.5px; cursor: pointer; padding: 6px 20px;
+}
+
+/* ---------------- 钱包支付密码设置页 ---------------- */
+.pw-card { padding: 20px 16px; }
+.pw-step { margin-bottom: 6px; }
+.pw-step.hidden { display: none; }
+.pw-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 10px; }
+.pw-input {
+  width: 100%; box-sizing: border-box;
+  padding: 14px 16px; border-radius: 14px;
+  border: 1.5px solid var(--line); background: var(--card);
+  font-size: 20px; letter-spacing: 8px; text-align: center;
+  color: var(--text); outline: none; font-family: inherit;
+}
+.pw-input:focus { border-color: var(--accent); }
+.pw-clear {
+  display: block; margin: 14px auto 0; border: none; background: none;
+  color: var(--warn); font-size: 13px; cursor: pointer; padding: 8px;
+}
 
 /* 微信号搜索输入框（只查找，不创建） */
 .wxid-search-input {

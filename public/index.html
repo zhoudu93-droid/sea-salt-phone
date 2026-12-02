@@ -6,9 +6,12 @@
 <link rel="prefetch" href="chat/index.html" as="document">
 <link rel="prefetch" href="chat/style.css?v=164" as="style">
 <link rel="prefetch" href="chat/app.js?v=164" as="script">
-  <title>海盐白山茶 · 浮岛与微风</title>
+  <title>海盐白山茶</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="海盐白山茶">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
   <style>
     /* ================= 主题色彩变量体系 ================= */
     :root {
@@ -142,6 +145,7 @@
       padding: 0;
       width: 100%;
       height: 100vh; /* iOS26 PWA白边修复：外层统一100vh，不混用100%/100dvh */
+      overscroll-behavior: none;
       background: var(--sea-bg);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       color: var(--text-main);
@@ -1223,7 +1227,7 @@
     /* 大画幅相片位：横向撑满相纸，四边羽化成雾 —— 上缘融进纸面、下缘融进白卡，不留硬直边 */
     .stamp-polaroid-photo {
       width: 100%;
-      height: 150px;
+      height: 104px;
       border-radius: 12px;
       overflow: hidden;
       position: relative;
@@ -1296,7 +1300,7 @@
     /* 相纸底部两行小字 + 点线 */
     .stamp-polaroid-meta {
       width: 100%;
-      margin-top: 8px;
+      margin-top: 5px;
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -1314,7 +1318,7 @@
     .stamp-polaroid-divider {
       width: 100%;
       border-top: 1px dotted rgba(58, 142, 230, 0.3);
-      margin: 4px 0 2px;
+      margin: 2px 0 1px;
     }
     /* 底部一行小星装饰 */
     .stamp-polaroid-sparkle {
@@ -2098,6 +2102,8 @@
       flex-direction: column;
       overflow: hidden;
       pointer-events: none;
+      overscroll-behavior: none;
+      touch-action: pan-y;
     }
     .ios-subpage.is-open {
       display: flex !important;
@@ -2119,6 +2125,8 @@
       overflow: hidden;
       visibility: hidden;
       pointer-events: none;
+      overscroll-behavior: none;
+      touch-action: pan-y;
     }
     .cy-virtual-phone-modal.is-open {
       transform: translateY(0) !important;
@@ -2207,7 +2215,9 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      overflow-y: auto;
+      overflow-y: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
     }
 
     /* 虚拟桌面应用网格 */
@@ -4268,6 +4278,30 @@
 
 <script>
 
+// 全局兜底：弹层（信息/暗格/世界书等全屏页）打开时禁止整页拖拽橡皮筋
+document.addEventListener('touchmove', function (e) {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  // 在弹层内且不在内部可滚动容器（ios-settings-scroll / 聊天气泡区）里 → 拦截
+  const inModal = t.closest('#sea-salt-messages-modal, #cy-virtual-phone, #songyu-worldbook-modal, #wb-category-subpage, #wb-editor-subpage, #ios-settings-app');
+  if (!inModal) return;
+  const scrollable = t.closest('.ios-settings-scroll, #msg-bubbles-container, .cy-desktop-view');
+  if (!scrollable) {
+    e.preventDefault();
+  } else {
+    // 可滚动区域滚到头后也不再整页回弹
+    const canScrollUp = scrollable.scrollTop > 0;
+    const canScrollDown = scrollable.scrollTop + scrollable.clientHeight < scrollable.scrollHeight - 1;
+    if ((!canScrollUp && !canScrollDown) || (!canScrollDown && e.touches[0].clientY < (scrollable._lastY || e.touches[0].clientY))) {
+      // 容器内容不超屏或已到顶 → 阻断
+      if (scrollable.scrollHeight <= scrollable.clientHeight + 1) e.preventDefault();
+    }
+    scrollable._lastY = e.touches[0].clientY;
+  }
+}, { passive: false });
+</script>
+
+<script>
 function _acxEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function _acx$(sel){ return document.querySelector(sel); }
 
@@ -4349,7 +4383,16 @@ function appToast(msg, icon) {
   function getCustomAppIcons() {
     try {
       var saved = localStorage.getItem('sea_salt_custom_app_icons');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        var icons = JSON.parse(saved);
+        // 过滤无效值（残留占位串/损坏数据），回落到默认线条图标
+        for (var k in icons) {
+          if (!icons[k] || (typeof icons[k] === 'string' && icons[k].indexOf('data:image') !== 0)) {
+            delete icons[k];
+          }
+        }
+        return icons;
+      }
     } catch(e) {}
     return {};
   }
@@ -6309,8 +6352,7 @@ function escapeHtml(str) {
       var customIcons = getCustomAppIcons();
       var appsRowsHtml = allAppsList.map(function(app) {
         var customImg = customIcons[app.id];
-        var iconHtml = customImg 
-          ? '<img src="' + customImg + '" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border);">'
+        var iconHtml = customImg          ? '<img src="' + customImg + '" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border);">'
           : '<div style="width:36px;height:36px;border-radius:10px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;color:var(--accent-color);">' + (appSvgIcons[app.id] || appSvgIcons['default']) + '</div>';
 
         return `

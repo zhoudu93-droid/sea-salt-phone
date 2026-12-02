@@ -2393,6 +2393,45 @@ function openChat(pid) {
 
   $('#cp-plus').onclick = () => toggleDrawer();
 
+  // 键盘只顶输入框：visualViewport 缩小时输入栏贴到键盘上沿，聊天区不动
+  const inputBar = $('#cp-input');
+  const quoteBox = $('#cp-quote-container');
+  const drawer = $('#cp-drawer');
+  const vv = window.visualViewport;
+  if (vv && inputBar) {
+    const onVV = () => {
+      const overlap = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+      if (overlap > 60) {
+        // 键盘弹出：输入栏钉到键盘上沿
+        inputBar.style.position = 'fixed';
+        inputBar.style.bottom = overlap + 'px';
+        inputBar.style.left = '14px';
+        inputBar.style.right = '14px';
+        if (quoteBox && !quoteBox.classList.contains('hidden')) {
+          quoteBox.style.position = 'fixed';
+          quoteBox.style.bottom = (overlap + inputBar.offsetHeight + 10) + 'px';
+          quoteBox.style.left = '14px';
+          quoteBox.style.right = '14px';
+          quoteBox.style.zIndex = '36';
+        }
+        if (drawer && !drawer.classList.contains('hidden')) {
+          drawer.style.position = 'fixed';
+          drawer.style.bottom = (overlap + inputBar.offsetHeight + 10) + 'px';
+          drawer.style.zIndex = '50';
+        }
+      } else {
+        inputBar.style.position = '';
+        inputBar.style.bottom = '';
+        inputBar.style.left = '';
+        inputBar.style.right = '';
+        if (quoteBox) { quoteBox.style.position = ''; quoteBox.style.bottom = ''; quoteBox.style.zIndex = ''; }
+        if (drawer) { drawer.style.position = ''; drawer.style.bottom = ''; }
+      }
+    };
+    vv.addEventListener('resize', onVV);
+    vv.addEventListener('scroll', onVV);
+  }
+
   // 多选与全选操作（仅针对可见消息，过滤隐藏的 whisper）
   $('#csb-cancel').onclick = () => exitSelectMode();
   $('#csb-select-all').onclick = () => {
@@ -2851,7 +2890,6 @@ function setQuoteMsg(m, p) {
     c.className = 'hidden';
     c.innerHTML = '';
   };
-  $('#cp-field').focus();
 }
 
 /* （心声功能已移除）单击角色头像：改为打开资料名片 */
@@ -3187,23 +3225,39 @@ function renderDrawer() {
   }).join('');
 
   const addCell = `
-    <div class="dr-sticker-add" id="dr-sticker-manage" title="添加/管理表情包">
+    <div class="dr-sticker-add" id="dr-sticker-add-btn" title="添加/管理表情包">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="#i-plus"></use></svg>
       <span>添加表情</span>
     </div>
   `;
 
   d.innerHTML = `
-    <div class="dr-item" id="dr-emoji"><div class="dr-ico"><svg><use href="#i-sticker"></use></svg></div><span>表情</span></div>
-    <div class="dr-item" id="dr-img"><div class="dr-ico"><svg><use href="#i-img"></use></svg></div><span>图片</span></div>
-    <div class="dr-item" id="dr-money"><div class="dr-ico"><svg><use href="#i-wallet"></use></svg></div><span>转账</span></div>
-    <div class="dr-item" id="dr-poke"><div class="dr-ico"><svg><use href="#i-heart"></use></svg></div><span>拍一拍</span></div>
-    <div class="dr-item" id="dr-offline"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.5 12 3l9 5.5v7L12 21l-9-5.5Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/></svg></div><span>线下之约</span></div>
-    <div class="dr-item" id="dr-retry"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div><span>重新生成</span></div>
+    <div class="dr-panel dr-panel-menu" id="dr-panel-menu">
+      <div class="dr-item" id="dr-emoji"><div class="dr-ico"><svg><use href="#i-sticker"></use></svg></div><span>表情</span></div>
+      <div class="dr-item" id="dr-img"><div class="dr-ico"><svg><use href="#i-img"></use></svg></div><span>图片</span></div>
+      <div class="dr-item" id="dr-money"><div class="dr-ico"><svg><use href="#i-wallet"></use></svg></div><span>转账</span></div>
+      <div class="dr-item" id="dr-poke"><div class="dr-ico"><svg><use href="#i-heart"></use></svg></div><span>拍一拍</span></div>
+      <div class="dr-item" id="dr-offline"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.5 12 3l9 5.5v7L12 21l-9-5.5Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/></svg></div><span>线下之约</span></div>
+      <div class="dr-item" id="dr-retry"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div><span>重新生成</span></div>
+    </div>
     <input type="file" id="dr-img-input" accept="image/*" hidden>
-    <div class="sticker-grid hidden" id="dr-grid">${custom}${addCell}</div>
+    <div class="dr-panel dr-panel-sticker hidden" id="dr-panel-sticker">
+      <div class="dr-sticker-head">
+        <span class="dr-sticker-back" id="dr-sticker-back">‹ 功能</span>
+        <span class="dr-sticker-title">专属表情包</span>
+      </div>
+      <div class="sticker-grid" id="dr-grid">${custom}${addCell}</div>
+    </div>
   `;
-  $('#dr-emoji').onclick = () => $('#dr-grid').classList.toggle('hidden');
+  // 面板切换：表情单开一栏
+  $('#dr-emoji').onclick = () => {
+    $('#dr-panel-menu').classList.add('hidden');
+    $('#dr-panel-sticker').classList.remove('hidden');
+  };
+  $('#dr-sticker-back').onclick = () => {
+    $('#dr-panel-sticker').classList.add('hidden');
+    $('#dr-panel-menu').classList.remove('hidden');
+  };
   $('#dr-img').onclick = () => $('#dr-img-input').click();
   $('#dr-img-input').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -3230,7 +3284,7 @@ function renderDrawer() {
     const p = S.personas.find(x => x.id === S.openId);
     if (p) triggerPoke(p);
   };
-  const manageBtn = $('#dr-sticker-manage');
+  const manageBtn = $('#dr-sticker-add-btn');
   if (manageBtn) {
     manageBtn.onclick = () => {
       closeDrawer();
@@ -3300,27 +3354,162 @@ function sendStickerText(t) {
   renderThread();
 }
 
+/* 微信风全屏转账页 */
 function transferFlow() {
-  openSheet({
+  const p = S.personas.find(x => x.id === S.openId);
+  const name = p ? displayOf(p).name : 'TA';
+  openSubpage({
     title: '转账',
-    sub: `零钱余额 ¥${S.wallet.balance.toFixed(2)}`,
-    body: `<div class="field"><div class="field-label">金额</div>
-      <input class="field-input" id="tf-amt" type="number" inputmode="decimal" placeholder="0.00"></div>
-      <div class="field"><div class="field-label">留言（可留空）</div>
-      <input class="field-input" id="tf-note" maxlength="20" placeholder="买杯热咖啡"></div>`,
-    footer: `<div style="padding:10px 20px 4px"><button class="btn-main" id="tf-go">确认转账</button></div>`,
-    after() {
+    bodyCls: 'tf-body',
+    bodyHtml: `
+      <div class="tf-card">
+        <div class="tf-to">转账给 <b>${esc(name)}</b></div>
+        <div class="tf-amt-row">
+          <span class="tf-yen">¥</span>
+          <input class="tf-amt-input" id="tf-amt" type="number" inputmode="decimal" placeholder="0.00" step="0.01">
+        </div>
+        <div class="tf-balance">零钱余额 ¥${S.wallet.balance.toFixed(2)}</div>
+        <input class="tf-note-input" id="tf-note" maxlength="20" placeholder="添加转账留言（可留空）">
+      </div>
+      <button class="tf-go-btn" id="tf-go">确认转账</button>
+      <div class="tf-tip">转账将实时从零钱扣除 · 需输入支付密码确认</div>
+    `,
+    onMount() {
       $('#tf-go').onclick = () => {
         const amt = parseFloat($('#tf-amt').value);
         if (!amt || amt <= 0) { toast('金额不对'); return; }
         if (amt > S.wallet.balance) { toast('零钱不够了'); return; }
-        S.wallet.balance -= amt;
-        S.wallet.records.unshift({ t: '转账给 ' + displayOf(S.personas.find(x => x.id === S.openId)).name, a: -amt, time: Date.now() });
-        saveWallet(); persist();
-        const note = $('#tf-note').value.trim();
-        pushMsg(S.openId, { id: 'm_' + uid(), role: 'me', type: 'transfer', amount: amt.toFixed(2), text: note, time: Date.now(), unread: true, status: '' });
-        closeSheet();
-        renderThread();
+        askPayPassword().then(ok => {
+          if (!ok) return;
+          const note = $('#tf-note').value.trim();
+          S.wallet.balance -= amt;
+          S.wallet.records.unshift({ t: '转账给 ' + name, a: -amt, time: Date.now() });
+          saveWallet(); persist();
+          pushMsg(S.openId, { id: 'm_' + uid(), role: 'me', type: 'transfer', amount: amt.toFixed(2), text: note, time: Date.now(), unread: true, status: '' });
+          closeSubpage();
+          renderThread();
+        });
+      };
+    }
+  });
+}
+
+/* 支付密码验证（自定义六位密码，钱包里设置） */
+function askPayPassword() {
+  return new Promise(resolve => {
+    const saved = S.wallet.payPassword;
+    if (!saved) {
+      // 未设置密码：提示去钱包设置，或允许直接转账（保持可用）
+      openSheet({
+        title: '还没有设置支付密码',
+        items: [
+          { icon: 'i-lock', text: '去钱包设置支付密码', act: () => { closeSheet(); openWallet(); resolve(false); } },
+          { icon: 'i-send', text: '本次跳过验证，直接转账', act: () => resolve(true) }
+        ]
+      });
+      return;
+    }
+    let input = '';
+    const mask = document.createElement('div');
+    mask.className = 'pay-mask';
+    mask.innerHTML = `
+      <div class="pay-card">
+        <div class="pay-title">请输入支付密码</div>
+        <div class="pay-dots" id="pay-dots">${'<span class="pay-dot"></span>'.repeat(6)}</div>
+        <div class="pay-keys" id="pay-keys">
+          ${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="pay-key" data-k="${n}">${n}</button>`).join('')}
+          <button class="pay-key pay-key-blank"></button>
+          <button class="pay-key" data-k="0">0</button>
+          <button class="pay-key pay-key-del" data-k="del">⌫</button>
+        </div>
+        <button class="pay-cancel" id="pay-cancel">取消</button>
+      </div>
+    `;
+    document.body.appendChild(mask);
+    requestAnimationFrame(() => mask.classList.add('show'));
+
+    const done = ok => {
+      mask.classList.remove('show');
+      setTimeout(() => mask.remove(), 200);
+      resolve(ok);
+    };
+    const refresh = () => {
+      mask.querySelectorAll('.pay-dot').forEach((d, i) => d.classList.toggle('filled', i < input.length));
+    };
+    mask.querySelector('#pay-keys').onclick = e => {
+      const btn = e.target.closest('.pay-key');
+      if (!btn) return;
+      const k = btn.dataset.k;
+      if (k === 'del') input = input.slice(0, -1);
+      else if (input.length < 6) input += k;
+      refresh();
+      if (input.length === 6) {
+        setTimeout(() => {
+          if (input === saved) { toast('支付成功 ♡'); done(true); }
+          else { toast('密码不对，再想想'); input = ''; refresh(); }
+        }, 120);
+      }
+    };
+    mask.querySelector('#pay-cancel').onclick = () => done(false);
+  });
+}
+
+/* 钱包内设置/修改支付密码 */
+function setPayPassword() {
+  const cur = S.wallet.payPassword;
+  openSubpage({
+    title: cur ? '修改支付密码' : '设置支付密码',
+    bodyHtml: `
+      <div class="pw-card">
+        <div class="pw-step" id="pw-step1">
+          <div class="pw-label">${cur ? '请输入当前支付密码' : '设置六位支付密码'}</div>
+          <input class="pw-input" id="pw-first" type="password" maxlength="6" inputmode="numeric" placeholder="••••••">
+        </div>
+        <div class="pw-step hidden" id="pw-step2">
+          <div class="pw-label">再输入一遍确认</div>
+          <input class="pw-input" id="pw-second" type="password" maxlength="6" inputmode="numeric" placeholder="••••••">
+        </div>
+        <button class="btn-main" id="pw-go" style="margin-top:18px;">${cur ? '确认修改' : '确认设置'}</button>
+        ${cur ? `<button class="pw-clear" id="pw-clear">清除支付密码</button>` : ''}
+      </div>
+    `,
+    onMount() {
+      const first = $('#pw-first'), second = $('#pw-second');
+      const onlyNum = el => el.addEventListener('input', () => el.value = el.value.replace(/\D/g, '').slice(0, 6));
+      onlyNum(first); if (second) onlyNum(second);
+      $('#pw-go').onclick = () => {
+        if (cur) {
+          if (first.value !== cur) { toast('当前密码不对'); return; }
+          if (second.value.length !== 6) { toast('新密码要六位数字'); return; }
+          S.wallet.payPassword = second.value;
+          saveWallet(); persist();
+          toast('支付密码已修改 ♡');
+          closeSubpage();
+        } else {
+          if (first.value.length !== 6) { toast('密码要六位数字'); return; }
+          // 进入第二步确认
+          $('#pw-step1').classList.add('hidden');
+          $('#pw-step2').classList.remove('hidden');
+          const goBtn = $('#pw-go');
+          goBtn.textContent = '确认设置';
+          goBtn.onclick = () => {
+            if (second.value !== first.value) { toast('两次输入不一致'); return; }
+            S.wallet.payPassword = second.value;
+            saveWallet(); persist();
+            toast('支付密码已设置 ♡');
+            closeSubpage();
+          };
+        }
+      };
+      const clearBtn = $('#pw-clear');
+      if (clearBtn) clearBtn.onclick = () => {
+        appConfirm({ title: '清除支付密码', text: '清除后转账时将不再验证密码。', okText: '清除', danger: true }).then(ok => {
+          if (!ok) return;
+          delete S.wallet.payPassword;
+          saveWallet(); persist();
+          toast('已清除支付密码');
+          closeSubpage();
+        });
       };
     }
   });
@@ -4839,6 +5028,14 @@ function openWallet() {
         <div class="wal-act" id="wl-in">存入零钱</div>
         <div class="wal-act" id="wl-out">取出零钱</div>
       </div>
+      <div class="sec-title" style="padding-left:0;margin-bottom:8px">支付设置</div>
+      <div style="background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);margin-bottom:16px;">
+        <div class="bill" style="cursor:pointer" id="wl-paypw">
+          <div class="bill-main"><div class="bill-t">支付密码</div>
+          <div class="bill-d">${S.wallet.payPassword ? '已设置 · 转账时需验证' : '未设置 · 转账时跳过验证'}</div></div>
+          <div style="color:var(--text-4);font-size:16px;">›</div>
+        </div>
+      </div>
       <div class="sec-title" style="padding-left:0;margin-bottom:8px">零钱明细</div>
       <div style="background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);padding:0 14px;">
         ${bills}
@@ -4860,6 +5057,7 @@ function openWallet() {
       };
       $('#wl-in').onclick = () => move(1);
       $('#wl-out').onclick = () => move(-1);
+      $('#wl-paypw').onclick = () => setPayPassword();
     }
   });
 }
