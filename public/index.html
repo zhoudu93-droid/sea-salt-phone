@@ -8572,29 +8572,6 @@ function escapeHtml(str) {
   };
 })();
 
-/* ===== 全局键盘修复：任何输入框聚焦时，强制文档归位，顶栏永不被顶走 ===== */
-(function(){
-  const pull = () => { window.scrollTo(0,0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
-  document.addEventListener('focusin', function(e){
-    if (!e.target || !e.target.matches || !e.target.matches('input, textarea, [contenteditable]')) return;
-    let n = 0;
-    const loop = () => { pull(); if (++n < 15) requestAnimationFrame(loop); };
-    loop();
-    // 键盘动画期间持续拉回
-    const iv = setInterval(pull, 120);
-    setTimeout(() => clearInterval(iv), 1200);
-  }, true);
-  if (window.visualViewport) {
-    const vv = window.visualViewport;
-    vv.addEventListener('resize', () => {
-      pull();
-      const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop) > 60;
-      document.documentElement.style.overflow = kb ? 'hidden' : '';
-      document.body.style.overflow = kb ? 'hidden' : '';
-    });
-    vv.addEventListener('scroll', pull);
-  }
-})();
 </script>
 
 </body>

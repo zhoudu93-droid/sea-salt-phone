@@ -2448,12 +2448,6 @@ function openChat(pid) {
   if (vv && inputBar) {
     const onVV = () => {
       const overlap = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-      // iOS 键盘弹出会把整个文档往上滚（顶栏跟着飞走）：强制文档归位，只让聊天记录内部滚动
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      document.documentElement.style.overflow = overlap > 60 ? 'hidden' : '';
-      document.body.style.overflow = overlap > 60 ? 'hidden' : '';
       if (overlap > 60) {
         // 键盘弹出：输入栏钉到键盘上沿
         inputBar.style.position = 'fixed';
@@ -2479,17 +2473,8 @@ function openChat(pid) {
         inputBar.style.right = '';
         if (quoteBox) { quoteBox.style.position = ''; quoteBox.style.bottom = ''; quoteBox.style.zIndex = ''; }
         if (drawer) { drawer.style.position = ''; drawer.style.bottom = ''; }
-        // 键盘收起瞬间 iOS 常把文档留在滚动位置，再拉回一次
-        setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60);
       }
     };
-    // 聚焦输入框瞬间 iOS 立即滚动文档，RAF 连续拉回几帧确保顶栏钉死
-    const fieldEl = $('#cp-field');
-    if (fieldEl) fieldEl.addEventListener('focus', () => {
-      let n = 0;
-      const pull = () => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; if (++n < 12) requestAnimationFrame(pull); };
-      pull();
-    });
     vv.addEventListener('resize', onVV);
     vv.addEventListener('scroll', onVV);
   }
@@ -5533,19 +5518,6 @@ function openStickerRenamePage(item, idx) {
   });
 }
 
-
-// ===== 全局键盘顶栏保护：任何输入聚焦 → 强制文档归位（子页面/设置页/人设编辑页通用） =====
-(function(){
-  const pull = () => { window.scrollTo(0,0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
-  document.addEventListener('focusin', function(e){
-    if (!e.target || !e.target.matches || !e.target.matches('input, textarea, [contenteditable]')) return;
-    let n = 0;
-    const loop = () => { pull(); if (++n < 15) requestAnimationFrame(loop); };
-    loop();
-    const iv = setInterval(pull, 120);
-    setTimeout(() => clearInterval(iv), 1200);
-  }, true);
-})();
 
 
 /* 回复键状态：生成中显示旋转图标，点击=暂停 */
