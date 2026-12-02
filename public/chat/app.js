@@ -2847,9 +2847,11 @@ function openMsgActionMenu(e, mid, p) {
   menu.className = 'msg-pop-menu';
   menu.id = 'msg-action-popover';
 
+  const isVoice = (m.type === 'voice');
   menu.innerHTML = `
     ${m.role === 'me' ? `<div class="msg-pop-item" data-act="recall">撤回</div>` : ''}
     ${isThem ? `<div class="msg-pop-item" data-act="fav">收藏</div>` : ''}
+    ${isVoice ? `<div class="msg-pop-item" data-act="totext">转文字</div>` : ''}
     <div class="msg-pop-item" data-act="quote">引用</div>
     <div class="msg-pop-item" data-act="select">多选</div>
     <div class="msg-pop-item danger" data-act="del">删除</div>
@@ -2892,6 +2894,21 @@ function openMsgActionMenu(e, mid, p) {
       S.favorites.unshift(favItem);
       saveFavorites(); persist();
       toast('已加入收藏 ♡');
+    } else if (act === 'totext') {
+      // 语音转文字：把这条语音的文字内容以轻提示卡展示（无需语音模型）
+      try { closeMsgActionMenu(); } catch (e) {}
+      const text = (m.text || '').trim() || '（这条语音没有文字内容）';
+      const oldTip = document.getElementById('voice-text-tip');
+      if (oldTip) oldTip.remove();
+      const tip = document.createElement('div');
+      tip.id = 'voice-text-tip';
+      tip.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;max-width:82vw;background:rgba(255,255,255,.98);border:1px solid rgba(232,168,190,.35);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(120,80,100,.18);font-size:14px;line-height:1.75;color:#3a3a40;backdrop-filter:blur(16px);';
+      tip.innerHTML = '<div style="font-size:11px;color:#c58a9e;font-weight:700;letter-spacing:.12em;margin-bottom:8px;">语音 · 转文字</div>'
+        + '<div>' + esc(text) + '</div>'
+        + '<div style="text-align:center;margin-top:10px;font-size:12px;color:#b3a8ae;">点其它处关闭</div>';
+      document.body.appendChild(tip);
+      const closeTip = (ev) => { if (ev.target !== tip && !tip.contains(ev.target)) { tip.remove(); document.removeEventListener('click', closeTip); } };
+      setTimeout(() => document.addEventListener('click', closeTip), 60);
     } else if (act === 'quote') {
       setQuoteMsg(m, p);
     } else if (act === 'select') {
@@ -3283,9 +3300,9 @@ function renderDrawer() {
       <div class="dr-item" id="dr-emoji"><div class="dr-ico"><svg><use href="#i-sticker"></use></svg></div><span>表情</span></div>
       <div class="dr-item" id="dr-img"><div class="dr-ico"><svg><use href="#i-img"></use></svg></div><span>图片</span></div>
       <div class="dr-item" id="dr-money"><div class="dr-ico"><svg><use href="#i-wallet"></use></svg></div><span>转账</span></div>
+      <div class="dr-item" id="dr-retry"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div><span>重新生成</span></div>
       <div class="dr-item" id="dr-poke"><div class="dr-ico"><svg><use href="#i-heart"></use></svg></div><span>拍一拍</span></div>
       <div class="dr-item" id="dr-offline"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.5 12 3l9 5.5v7L12 21l-9-5.5Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/></svg></div><span>线下之约</span></div>
-      <div class="dr-item" id="dr-retry"><div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div><span>重新生成</span></div>
     </div>
     <input type="file" id="dr-img-input" accept="image/*" hidden>
     <div class="dr-panel dr-panel-sticker hidden" id="dr-panel-sticker">
@@ -3387,8 +3404,13 @@ function chatRegenerateLast() {
   card.querySelector('#retry-go').onclick = () => {
     const hint = card.querySelector('#retry-hint-input').value.trim();
     close();
+    // 整组重生成：撤掉最后一条「我」消息之后的全部 TA 消息（TA 这次回复拆了几条气泡就撤几条）
+    let lastMe = -1;
     for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i].role === 'them' && !list[i].recalled) { list.splice(i, 1); break; }
+      if (list[i].role === 'me') { lastMe = i; break; }
+    }
+    for (let i = list.length - 1; i > lastMe; i--) {
+      if (list[i].role === 'them') list.splice(i, 1);
     }
     saveChats(); renderThread();
     reply(pid, hint || null);
@@ -6035,28 +6057,18 @@ function openOfflineMode(p) {
         if (!plusMenu.classList.contains('hidden')) { plusMenu.classList.add('hidden'); return; }
         const st2 = offlineStateOf(p);
         const canRetry = (st2.log || []).some(t => t.role === 'ai');
-        // 重试目标：last=重试最后一条（默认），prev=重试倒数第二条
-        const target = plusMenu._retryTarget || 'last';
         plusMenu.innerHTML = `
           <div class="of-drawer-grid">
             <div class="of-drawer-item" id="of-menu-retry" style="${canRetry ? '' : 'opacity:.4;'}">
               <div class="dr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></div>
               <span>重新生成</span>
             </div>
-            <div class="of-drawer-item" id="of-menu-target">
-              <div class="dr-ico" style="font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;">${target === 'last' ? '▼' : '▲'}</div>
-              <span>${target === 'last' ? '重试最新一段' : '重试上一段'}</span>
-            </div>
           </div>`;
         plusMenu.classList.remove('hidden');
         document.getElementById('of-menu-retry').onclick = () => {
           plusMenu.classList.add('hidden');
-          if (canRetry) offlineRetryLast(p, target);
+          if (canRetry) offlineRetryLast(p);
           else toast('先写一句你的行动吧');
-        };
-        document.getElementById('of-menu-target').onclick = () => {
-          plusMenu._retryTarget = target === 'last' ? 'prev' : 'last';
-          $('#of-plus').onclick(); // 重开菜单刷新文案
         };
       };
 
@@ -6068,9 +6080,26 @@ function openOfflineMode(p) {
 
 /* 返回/退出时询问：保留继续 or 结束并总结（居中小卡片） */
 function offlineExitConfirm(p, backToChat) {
-  // 阿遇规则：退出自动保留，绝不打断进行中的回复，不弹确认卡
-  savePersonas(); persist();
-  backToChat();
+  const st = offlineStateOf(p);
+  if (!st.active || !st.log.length) { backToChat(); return; }
+  const card = document.createElement('div');
+  card.className = 'of-exit-card';
+  card.innerHTML = `
+    <div class="of-exit-card-inner">
+      <div class="of-exit-title">这次线下之约…</div>
+      <div class="of-exit-sub">可以直接退出去忙别的，也可以把这次收进纪念</div>
+      <div class="of-exit-btns">
+        <button class="of-exit-btn keep">先保留，下次接着这里继续</button>
+        <button class="of-exit-btn end">结束并总结，留一张纪念卡</button>
+        <button class="of-exit-btn cancel">再玩一会儿</button>
+      </div>
+    </div>`;
+  document.body.appendChild(card);
+  const close = () => card.remove();
+  card.querySelector('.keep').onclick = () => { close(); savePersonas(); persist(); backToChat(); };
+  card.querySelector('.end').onclick = () => { close(); endOfflineDate(p, backToChat); };
+  card.querySelector('.cancel').onclick = close;
+  card.onclick = (e) => { if (e.target === card) close(); };
 }
 
 let ofSelectMode = false;
@@ -6229,7 +6258,7 @@ function renderOfflineLog(p) {
   const taName = p.name; // 线下用真名，备注仅线上生效
   const fmtDate = ts => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; };
   const fmtStamp = ts => { const d = new Date(ts || Date.now()); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
-  const stampHtml = (turn, idx) => `<div class="of-stamp"><span class="ofs-no">#${idx + 1}</span><span class="ofs-dot">·</span><span class="ofs-time">${fmtStamp(turn.time || st.startedAt)}</span></div>`;
+  const stampHtml = (turn, idx) => `<div class="of-stamp"><span class="ofs-time">${fmtStamp(turn.time || st.startedAt)}</span></div>`;
   const avMe = (getCurrentMask() && getCurrentMask().avatar) || (S.account && S.account.avatar) || '';
   const avTa = p.avatar || '';
   const avatarHtml = (src, cls) => (src ? `<img class="${cls}" src="${src}" alt="">` : `<span class="${cls} of-av-blank"></span>`);
@@ -6409,16 +6438,15 @@ ${mindRule}
 }
 
 /* 重新生成上一段叙述：撤掉最后一条 AI 叙述，用同样的用户行动重跑 */
-function offlineRetryLast(p, target) {
+function offlineRetryLast(p) {
   const st = offlineStateOf(p);
   const log = st.log || [];
-  // 找 AI 叙述：target='prev' 时取倒数第二条，否则最后一条
+  // 找最后一条 AI 叙述，去掉它重跑（层数编号不变）
   const aiIdx = [];
   for (let i = 0; i < log.length; i++) { if (log[i].role === 'ai') aiIdx.push(i); }
-  const lastAi = target === 'prev' ? (aiIdx.length >= 2 ? aiIdx[aiIdx.length - 2] : -1) : (aiIdx.length ? aiIdx[aiIdx.length - 1] : -1);
-  if (lastAi < 0) { toast(target === 'prev' ? '没有更早的段落可以重试' : '还没有可以重新生成的叙述'); return; }
-  // 重试上一段时：把该段之后的所有记录一并撤掉（回溯到那个节点重新展开）
-  if (target === 'prev') log.splice(lastAi);
+  const lastAi = aiIdx.length ? aiIdx[aiIdx.length - 1] : -1;
+  if (lastAi < 0) { toast('还没有可以重新生成的叙述'); return; }
+  log.splice(lastAi);
   // 此时 log 已截断到重试点之前，最后一条应为用户行动
   const lastUser = log.length && log[log.length - 1].role === 'user' ? log[log.length - 1].text : null;
   savePersonas(); persist();
