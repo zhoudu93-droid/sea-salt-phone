@@ -4679,25 +4679,46 @@ function commentMoment(id) {
         m.comments = m.comments || [];
         m.comments.push({ by: S.account.nickname, text: t });
         saveMoments(); closeSheet(); renderTab('moments');
-        // TA（发这条的人不是你时）看到评论会回一句
-        if (m.author !== 'me') taCommentReply(m, t);
+        // 评论必有人接：TA发的→TA回；我发的→评论区里最后说话的那个人设回
+        let forceName = null;
+        if (m.author === 'me') {
+          const lastTa = (m.comments || []).filter(c => c.by !== S.account.nickname).pop();
+          if (lastTa) forceName = lastTa.by;
+        }
+        taCommentReply(m, t, forceName);
       };
     }
   });
 }
 
 /* 评论后 TA 自动回一句（挂在评论区，不出聊天流） */
-async function taCommentReply(m, userText) {
-  const p = S.personas.find(x => x.id === m.author);
+async function taCommentReply(m, userText, forceName) {
+  // 定位要回复的人设：TA发的→作者本人；我发的→回我最新回复的那个人设（或指定名）
+  let p = null;
+  if (m.author !== 'me') {
+    p = S.personas.find(x => x.id === m.author);
+  } else {
+    const pool = (m.audience && m.audience.length ? m.audience.map(id => S.personas.find(x => x.id === id)).filter(Boolean) : S.personas);
+    if (forceName) p = pool.find(x => (x.remark || x.name) === forceName);
+    if (!p) {
+      const lastTa = (m.comments || []).filter(c => c.by !== S.account.nickname).pop();
+      if (lastTa) p = pool.find(x => (x.remark || x.name) === lastTa.by) || pool.find(x => lastTa.by.includes(x.name));
+    }
+    if (!p) p = pool[0];
+  }
   if (!p) return;
   const cfg = apiSlots();
   const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
   if (!api) return;
   const curM = getCurrentMask();
   const userName = (curM && curM.name) || S.account.nickname || '你';
+  // 整层楼对话史：把评论区里你们一问一答完整带给模型
+  const thread = (m.comments || []).map(c => `${c.by === S.account.nickname ? userName : (c.by)}：${c.text}`).join('\n');
   const sys = `你是${p.name}。${p.prompt || ''}
-你在朋友圈发了一条：「${m.text || '[图片]'}」。${userName} 在下面评论了：「${userText}」。
-你必须以${p.name}的身份回复这条评论。要求：1句话、口语、贴合人设与情绪、像微信朋友圈评论区那样自然。禁止输出空内容、句号、单字。只输出评论本身。`;
+你们在朋友圈评论区聊天。朋友圈内容：「${m.text || '[图片]'}」。
+评论区目前的对话（${userName}是你的朋友，你要回复${userName}最新那句）：
+${thread}
+你必须以${p.name}的身份回复${userName}最新那条评论。要求：1句话、口语、贴合人设与情绪、自然接住话茬，像微信朋友圈评论区那样连续聊天。禁止输出空内容、句号、单字。只输出评论本身。`;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const txt = await streamChat(api,
@@ -4707,7 +4728,7 @@ async function taCommentReply(m, userText) {
       const cur = S.moments.find(x => x.id === m.id) || m;
       cur.comments = cur.comments || [];
       cur.comments.push({ by: p.remark || p.name, text: clean });
-      saveMoments(); renderTab('moments');
+      saveMoments(); if (S.tab === 'moments') renderTab('moments');
       return;
     } catch (e) {}
   }
@@ -4806,7 +4827,6 @@ async function personaMoment(pid) {
   const cfg = apiSlots();
   const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
   if (!api) { toast('请先在小手机桌面设置好大模型 API'); return; }
-  toast('他在想…');
   const curM = getCurrentMask();
   const userName = (curM && curM.name) || S.account.nickname || '你';
   const recent = (S.chats[pid] || []).filter(m => m.text).slice(-10)
@@ -4821,10 +4841,7 @@ async function personaMoment(pid) {
     if (!clean || /^[。，,,.\s]+$/.test(clean)) throw new Error('内容太短');
     S.moments.push({ id: uid(), author: pid, text: clean, images: [], likes: [], comments: [], time: Date.now() });
     saveMoments(); renderTab('moments');
-    toast('他更新了朋友圈 ♡');
-  } catch (e) {
-    toast('没发出来：' + e.message.slice(0, 40));
-  }
+  } catch (e) {}
 }
 
 /* ================================================================
