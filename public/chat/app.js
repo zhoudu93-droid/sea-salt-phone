@@ -2641,6 +2641,13 @@ function renderThread(autoScroll = true) {
 
 function bindChatEvents(body, p) {
   // 语音条：点击合成并播放（MiniMax）
+  body.querySelectorAll('[data-vt-close]').forEach(vt => {
+    vt.onclick = (e) => {
+      e.stopPropagation();
+      window._vtOpenId = null;
+      renderThread();
+    };
+  });
   body.querySelectorAll('[data-voice-mid]').forEach(vb => {
     vb.onclick = (e) => {
       e.stopPropagation();
@@ -2915,20 +2922,10 @@ function openMsgActionMenu(e, mid, p) {
       saveFavorites(); persist();
       toast('已加入收藏 ♡');
     } else if (act === 'totext') {
-      // 语音转文字：把这条语音的文字内容以轻提示卡展示（无需语音模型）
+      // 语音转文字：在语音条下方展开/收起连体白框（不再弹悬浮卡）
       try { closeMsgActionMenu(); } catch (e) {}
-      const text = (m.text || '').trim() || '（这条语音没有文字内容）';
-      const oldTip = document.getElementById('voice-text-tip');
-      if (oldTip) oldTip.remove();
-      const tip = document.createElement('div');
-      tip.id = 'voice-text-tip';
-      tip.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;max-width:82vw;background:rgba(255,255,255,.98);border:1px solid rgba(232,168,190,.35);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(120,80,100,.18);font-size:14px;line-height:1.75;color:#3a3a40;backdrop-filter:blur(16px);';
-      tip.innerHTML = '<div style="font-size:11px;color:#c58a9e;font-weight:700;letter-spacing:.12em;margin-bottom:8px;">语音 · 转文字</div>'
-        + '<div>' + esc(text) + '</div>'
-        + '<div style="text-align:center;margin-top:10px;font-size:12px;color:#b3a8ae;">点其它处关闭</div>';
-      document.body.appendChild(tip);
-      const closeTip = (ev) => { if (ev.target !== tip && !tip.contains(ev.target)) { tip.remove(); document.removeEventListener('click', closeTip); } };
-      setTimeout(() => document.addEventListener('click', closeTip), 60);
+      window._vtOpenId = (window._vtOpenId === m.id) ? null : m.id;
+      renderThread();
     } else if (act === 'quote') {
       setQuoteMsg(m, p);
     } else if (act === 'select') {
@@ -3098,12 +3095,19 @@ function msgHtml(m, p, isMe, opts = {}) {
   } else if (m.type === 'voice') {
     // 语音条：点击调用 MiniMax 合成并播放；显示模拟时长
     const vsec = Math.max(1, Math.min(60, Math.round((m.text || '').length / 4)));
+    // 转文字：内联白框贴在语音条下面（连体），再点一下收回
+    const vtOpen = (window._vtOpenId === m.id);
+    const vtText = (m.text || '').trim() || '（这条语音没有文字内容）';
     bubbleInner += `
       <div class="voice-bubble" data-voice-mid="${m.id}" role="button">
         <span class="vb-play-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
         <span class="vb-wave">${'<i></i>'.repeat(Math.min(14, vsec + 3))}</span>
         <span class="vb-sec">${vsec}"</span>
-      </div>`;
+      </div>${vtOpen ? `
+      <div class="vt-inline" data-vt-close="${m.id}" role="button">
+        <span class="vt-tag">转文字</span>
+        <span class="vt-txt">${esc(vtText)}</span>
+      </div>` : ''}`;
   } else if (m.type === 'transfer') {
     // 转账卡片状态根据人设回复判定：pending（待处理/已发起）、accepted（已收款）、refunded（已退回）
     let trTitle = '';
