@@ -4007,7 +4007,9 @@ async function reply(pid, regenHint) {
   }
 
   let text = '', err = null;
+  let aborted = false;
   for (const api of order) {
+    if (aborted) break;
     const useVis = isVisionModel(api.model);
     try {
       const msgs = buildMessages(p, useVis);
@@ -4016,8 +4018,10 @@ async function reply(pid, regenHint) {
       err = null;
       break;
     } catch (e) {
+      // 用户主动暂停：立即终止整个回复流程，不降级不重试不提示
+      if (e && (e.name === 'AbortError' || /abort/i.test(e.message || ''))) { aborted = true; break; }
       // 若识图模式因网关或模型不支持 image_url 报错，自动降级为纯文字模式重试一次
-      if (useVis) {
+      if (useVis && !aborted) {
         try {
           const fallbackMsgs = buildMessages(p, false);
           text = await streamChat(api, fallbackMsgs, temp, null, window.__genAbort ? window.__genAbort.signal : null);
@@ -4032,7 +4036,8 @@ async function reply(pid, regenHint) {
 
   typing.remove();
   window.__genActive = false; window.__genAbort = null; setGenBtn(false);
-  if (err || !text.trim()) {
+  if (aborted) return; // 暂停：静默结束，什么都不发
+  if ((err || !text.trim()) && !aborted) {
     // 强制回复：首次失败自动用主 API 再请求一次，明确要求正常输出正文
     try {
       const api = order[0];
