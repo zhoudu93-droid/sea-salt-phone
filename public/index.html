@@ -2275,6 +2275,15 @@
       transform: translateX(0);
     }
 
+    /* 世界书位置/深度控件 */
+    .wb-pos-btn { padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.09); background: #f5f6f8; color: #555; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: center; transition: all .15s; }
+    .wb-pos-btn.is-on { background: #3a6ea5; border-color: #3a6ea5; color: #fff; box-shadow: 0 3px 10px rgba(58,110,165,0.22); }
+    .wb-sw { width: 46px; height: 26px; border-radius: 999px; border: none; background: #d1d5db; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+    .wb-sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); transition: transform .2s; }
+    .wb-sw.on { background: #3a6ea5; }
+    .wb-sw.on::after { transform: translateX(20px); }
+    .wb-meta-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(58,110,165,0.1); color: #3a6ea5; font-weight: 600; margin-right: 6px; }
+    .wb-meta-tag.off { background: rgba(142,142,147,0.14); color: #8e8e93; }
     /* 世界书条目专属卡片样式 */
     .lore-entry-card {
       background: var(--glass-card);
@@ -3970,9 +3979,45 @@
         </div>
 
         <!-- 触发关键词 -->
+        <div style="background: #ffffff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 16px; margin-bottom: 14px;">
+          <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e; margin-bottom: 6px;">触发关键词（多个用逗号分隔，可选）</div>
+          <input id="wb-ed-keyword" type="text" placeholder="例如：吃醋, 生气, 抱抱 —— 留空则常驻生效" style="width: 100%; border: none; outline: none; font-size: 14px; color: #3a6ea5; background: transparent; box-sizing: border-box;">
+        </div>
+
+        <!-- 注入位置与深度（SillyTavern 标准） -->
         <div style="background: #ffffff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 16px;">
-          <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e; margin-bottom: 6px;">触发关键词（可选）</div>
-          <input id="wb-ed-keyword" type="text" placeholder="例如：吃醋, 生气, 抱抱 —— 留空则始终生效" style="width: 100%; border: none; outline: none; font-size: 14px; color: #3a6ea5; background: transparent; box-sizing: border-box;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div>
+              <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e;">启用这条设定</div>
+              <div style="font-size: 11px; color: #8e8e93;">关掉则暂不注入，保留条目内容</div>
+            </div>
+            <button type="button" id="wb-ed-enabled" class="wb-sw on" onclick="this.classList.toggle('on')" aria-label="启用开关"></button>
+          </div>
+          <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e; margin-bottom: 8px;">插入位置</div>
+          <div id="wb-ed-pos-group" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;">
+            <button type="button" class="wb-pos-btn" data-pos="before_persona">人设提示词前</button>
+            <button type="button" class="wb-pos-btn is-on" data-pos="after_persona">人设提示词后</button>
+            <button type="button" class="wb-pos-btn" data-pos="depth_system">对话深度 · 系统</button>
+            <button type="button" class="wb-pos-btn" data-pos="depth_user">对话深度 · 用户</button>
+          </div>
+          <div id="wb-ed-depth-row" style="display: none; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.06);">
+            <div>
+              <div style="font-size: 13px; font-weight: 600; color: #1c1c1e;">插入深度 (Depth)</div>
+              <div style="font-size: 11px; color: #8e8e93;">0 = 紧贴最新消息之前；数字越大越靠前</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" onclick="stepWbDepth(-1)" style="width:28px;height:28px;border-radius:50%;border:1px solid #d1d5db;background:#f8fafc;font-size:16px;color:#1c1c1e;cursor:pointer;">-</button>
+              <input id="wb-ed-depth" type="number" min="0" max="30" value="2" style="width:42px;text-align:center;border:1px solid #d1d5db;border-radius:8px;padding:4px;font-size:14px;font-weight:700;color:#3a6ea5;background:#fff;">
+              <button type="button" onclick="stepWbDepth(1)" style="width:28px;height:28px;border-radius:50%;border:1px solid #d1d5db;background:#f8fafc;font-size:16px;color:#1c1c1e;cursor:pointer;">+</button>
+            </div>
+          </div>
+          <div id="wb-ed-order-row" style="display: flex; align-items: center; justify-content: space-between; padding-top: 10px; margin-top: 10px; border-top: 1px solid rgba(0,0,0,0.06);">
+            <div>
+              <div style="font-size: 13px; font-weight: 600; color: #1c1c1e;">优先级顺序 (Order)</div>
+              <div style="font-size: 11px; color: #8e8e93;">同位置有多条时，数字越大越靠后（权重越强）</div>
+            </div>
+            <input id="wb-ed-order" type="number" min="0" max="999" value="100" style="width:62px;text-align:center;border:1px solid #d1d5db;border-radius:8px;padding:5px;font-size:14px;font-weight:700;color:#1c1c1e;background:#fff;">
+          </div>
         </div>
       </div>
 
@@ -6897,7 +6942,7 @@ function escapeHtml(str) {
     if (entries.length === 0) {
       container.innerHTML = `
         <div style="text-align: center; padding: 60px 20px;">
-          <div style="font-size: 40px; margin-bottom: 12px; opacity: 0.6;">📝</div>
+          
           <div style="font-size: 16px; font-weight: 700; color: #1c1c1e; margin-bottom: 6px;">还没有写任何设定</div>
           <div style="font-size: 13px; color: #8e8e93; line-height: 1.5; margin-bottom: 20px;">
             点击右上角【＋ 新建】，把 TA 需要知道的喜好、小秘密或专属规矩随心写下来吧。
@@ -6908,19 +6953,30 @@ function escapeHtml(str) {
       return;
     }
 
-    let html = entries.map((e, idx) => `
-      <div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); position: relative;">
+    const posName = { before_persona: '人设前', after_persona: '人设后', depth_system: '深度·系统', depth_user: '深度·用户' };
+    let html = entries.map((e, idx) => {
+      const pos = e.position || 'after_persona';
+      const depth = (typeof e.depth === 'number') ? e.depth : 2;
+      const isDepth = (pos === 'depth_system' || pos === 'depth_user');
+      const posText = posName[pos] || '人设后';
+      const isOff = (e.enabled === false);
+      return `
+      <div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); position: relative; ${isOff ? 'opacity:0.55;' : ''}">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-          <div style="font-size: 15.5px; font-weight: 700; color: #1c1c1e;">${e.title}</div>
+          <div style="font-size: 15.5px; font-weight: 700; color: #1c1c1e;">${_acxEsc(e.title)}</div>
           <div style="display: flex; gap: 10px;">
             <span style="font-size: 12px; color: var(--accent-color); cursor: pointer;" onclick="editWorldBookEntry(${idx})">编辑</span>
             <span style="font-size: 12px; color: #ff3b30; cursor: pointer;" onclick="deleteWorldBookEntry(${idx})">删除</span>
           </div>
         </div>
-        <div style="font-size: 13px; color: #3c3c43; line-height: 1.55; white-space: pre-wrap;">${e.content}</div>
-        ${e.keyword ? `<div style="font-size: 11px; color: #8e8e93; margin-top: 8px;">🔑 触发词：${e.keyword}</div>` : ''}
-      </div>
-    `).join('');
+        <div style="font-size: 13px; color: #3c3c43; line-height: 1.55; white-space: pre-wrap;">${_acxEsc(e.content)}</div>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
+          ${isOff ? '<span class="wb-meta-tag off">已停用</span>' : ''}
+          <span class="wb-meta-tag">${posText}${isDepth ? ' @' + depth : ''}</span>
+          ${e.keyword ? `<span style="font-size: 11px; color: #8e8e93;">触发词：${_acxEsc(e.keyword)}</span>` : '<span style="font-size: 11px; color: #8e8e93;">常驻生效</span>'}
+        </div>
+      </div>`;
+    }).join('');
 
     container.innerHTML = html;
   }
@@ -6937,12 +6993,37 @@ function escapeHtml(str) {
   let wbEditMode = 'new';
   let wbEditIdx = -1;
 
+  function setWbEditorPos(pos) {
+    const p = pos || 'after_persona';
+    document.querySelectorAll('#wb-ed-pos-group .wb-pos-btn').forEach(b => {
+      b.classList.toggle('is-on', b.dataset.pos === p);
+    });
+    const depthRow = document.getElementById('wb-ed-depth-row');
+    if (depthRow) depthRow.style.display = (p === 'depth_system' || p === 'depth_user') ? 'flex' : 'none';
+  }
+  function stepWbDepth(d) {
+    const inp = document.getElementById('wb-ed-depth');
+    if (!inp) return;
+    const v = Math.max(0, Math.min(30, (parseInt(inp.value, 10) || 0) + d));
+    inp.value = v;
+  }
+  (function bindWbPosBtns() {
+    document.querySelectorAll('#wb-ed-pos-group .wb-pos-btn').forEach(b => {
+      b.onclick = () => setWbEditorPos(b.dataset.pos);
+    });
+  })();
+
   function promptAddNewWorldBookEntry() {
     wbEditMode = 'new'; wbEditIdx = -1;
     document.getElementById('wb-editor-title-text').textContent = '新建设定';
     document.getElementById('wb-ed-title').value = '';
     document.getElementById('wb-ed-content').value = '';
     document.getElementById('wb-ed-keyword').value = '';
+    document.getElementById('wb-ed-depth').value = 2;
+    document.getElementById('wb-ed-order').value = 100;
+    const enSw = document.getElementById('wb-ed-enabled');
+    if (enSw) enSw.classList.add('on');
+    setWbEditorPos('after_persona');
     document.getElementById('wb-editor-subpage').classList.add('is-open');
   }
 
@@ -6955,6 +7036,11 @@ function escapeHtml(str) {
     document.getElementById('wb-ed-title').value = item.title || '';
     document.getElementById('wb-ed-content').value = item.content || '';
     document.getElementById('wb-ed-keyword').value = item.keyword || '';
+    document.getElementById('wb-ed-depth').value = (typeof item.depth === 'number') ? item.depth : 2;
+    document.getElementById('wb-ed-order').value = (typeof item.order === 'number') ? item.order : 100;
+    const enSw = document.getElementById('wb-ed-enabled');
+    if (enSw) enSw.classList.toggle('on', item.enabled !== false);
+    setWbEditorPos(item.position || 'after_persona');
     document.getElementById('wb-editor-subpage').classList.add('is-open');
   }
 
@@ -6966,17 +7052,23 @@ function escapeHtml(str) {
     const title = document.getElementById('wb-ed-title').value.trim();
     const content = document.getElementById('wb-ed-content').value.trim();
     const keyword = document.getElementById('wb-ed-keyword').value.trim();
+    const activePosBtn = document.querySelector('#wb-ed-pos-group .wb-pos-btn.is-on');
+    const position = activePosBtn ? activePosBtn.dataset.pos : 'after_persona';
+    const depth = Math.max(0, Math.min(30, parseInt(document.getElementById('wb-ed-depth').value, 10) || 0));
+    const order = Math.max(0, Math.min(999, parseInt(document.getElementById('wb-ed-order').value, 10) || 100));
+    const enabled = !!document.getElementById('wb-ed-enabled')?.classList.contains('on');
 
     if (!title || !content) {
       appToast('请把标题和内容填写完整~');
       return;
     }
 
+    const entryObj = { title, content, keyword, position, depth, order, enabled };
     const list = getPureWorldBook(currentWbCategory);
     if (wbEditMode === 'edit' && wbEditIdx >= 0 && list[wbEditIdx]) {
-      list[wbEditIdx] = { title, content, keyword };
+      list[wbEditIdx] = entryObj;
     } else {
-      list.unshift({ title, content, keyword });
+      list.unshift(entryObj);
     }
     savePureWorldBook(currentWbCategory, list);
     closeWbEditor();

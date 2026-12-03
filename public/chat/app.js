@@ -1763,20 +1763,34 @@ function wbCountLabel(p) {
   return `全局${g} · 绑定${bound}/${all}`;
 }
 
-/* 收集某个人设当前生效的世界书条目（桌面数据：全局全带 + 局部按绑定标题） */
+/* 收集某个人设当前生效的世界书条目（支持开关、多关键词、位置 position、深度 depth、排序 order） */
 function collectWorldbookEntries(p, recentText) {
   const out = [];
   const push = (entry) => {
+    if (!entry || entry.enabled === false) return;
     const kw = (entry.keyword || '').trim();
     const content = (entry.content || '').trim();
     if (!content) return;
-    // 无关键词视为常驻；有关键词则命中最近对话才注入
-    const hit = !kw || recentText.includes(kw);
-    if (hit) out.push({ bookName: kw ? kw : '常驻', content });
+    // 支持中英文逗号/空格分隔多个触发词，任意命中一条即触发；留空则常驻
+    let hit = !kw;
+    if (!hit) {
+      const kws = kw.split(/[,，、;；]+/).map(x => x.trim()).filter(Boolean);
+      hit = !kws.length || kws.some(k => recentText.includes(k));
+    }
+    if (hit) {
+      out.push({
+        title: entry.title || '',
+        content,
+        position: entry.position || 'after_persona',
+        depth: (typeof entry.depth === 'number') ? entry.depth : 2,
+        order: (typeof entry.order === 'number') ? entry.order : 100
+      });
+    }
   };
   getDesktopGlobalWB().forEach(push);
   const bound = getBoundLocalTitles(p);
   getDesktopLocalWB().forEach(e => { if (bound.includes(e.title)) push(e); });
+  out.sort((x, y) => x.order - y.order);
   return out;
 }
 
@@ -1795,7 +1809,7 @@ function openWorldbookPage(p, backFn) {
       </div>
       <div class="profile-menu-label" style="flex-direction:column;align-items:flex-start;gap:2px;display:flex;min-width:0;">
         <span style="width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.title || '未命名条目')}</span>
-        <span style="font-size:10.5px;color:var(--text-4);width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc((e.content || '').slice(0, 40) || '暂无内容')}</span>
+        <span style="font-size:10.5px;color:var(--text-4);width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${({before_persona:'人设前',after_persona:'人设后',depth_system:'深度系统@'+(typeof e.depth==='number'?e.depth:2),depth_user:'深度用户@'+(typeof e.depth==='number'?e.depth:2)})[e.position||'after_persona']||'人设后'}] ${esc((e.content || '').slice(0, 34) || '暂无内容')}</span>
       </div>
       ${selectable
         ? `<button type="button" class="tg-switch ${checked ? 'on' : ''} wb-bind-switch" data-title="${esc(e.title)}" aria-label="绑定开关"><span class="tg-knob"></span></button>`
@@ -3832,15 +3846,26 @@ function buildMessages(p, useVision = false) {
     ? `【特别规则：专属表情包】\n- 你们的共享表情包库里有这些表情：${stickerNames.map(n => `「${n}」`).join('、')}。\n- 当对方发来表情包时，如果能看到画面请结合画面与文字含义回应；如果看不到画面，请根据表情包的名字和当前聊天氛围自然回应。\n- 你在聊天时也可以根据聊天气氛和情绪，主动发送表情包库里的表情！想要发表情包时，请单独起一行输出：[表情: 表情名字]（例如：[表情: ${stickerNames[0]}]，名字必须从上面的表情包库里选，适度自然使用，不要每句都发）。`
     : '';
 
+  // 世界书收集：区分 人设前 / 人设后 / 对话深度（system/user @ depth）
+  const recentTextForWB = list.slice(-30).map(m => m.text || '').join('\n');
+  const wbEntries = collectWorldbookEntries(p, recentTextForWB);
+  const wbBefore = wbEntries.filter(e => e.position === 'before_persona');
+  const wbAfter = wbEntries.filter(e => e.position === 'after_persona' || !e.position);
+  const wbDepth = wbEntries.filter(e => e.position === 'depth_system' || e.position === 'depth_user');
+
   const timeAware = p.timeAware !== false;
+  const personaCore = (p.prompt || `名字：${p.name}。${p.sign || ''}（人设还没写，请自然、温柔地回应。）`)
+    + (p.relation === 'elder' ? RELATION_ELDER : (p.relation === 'younger' ? RELATION_YOUNGER : ''));
+  const beforeBlock = wbBefore.length
+    ? `【世界观前设】\n${wbBefore.map(en => '- ' + en.content).join('\n')}\n\n`
+    : '';
   const sys = SOUL_BASE
     .replace('{STICKERS_RULE}', stickersRule)
     .replace('{TIME}', timeAware
       ? (new Date().toLocaleString('zh-CN', { hour12: false }) + '（' + seasonOf(new Date()) + '）')
       : '（时间感知已关闭，你不知道现在几点，请不要提具体时间、日期或季节）')
     .replace('{USER}', `${userName}（账号 ${S.account.username || 'SY1125'}）` + (userSign ? `，签名：${userSign}` : ''))
-    .replace('{PERSONA}', (p.prompt || `名字：${p.name}。${p.sign || ''}（人设还没写，请自然、温柔地回应。）`)
-      + (p.relation === 'elder' ? RELATION_ELDER : (p.relation === 'younger' ? RELATION_YOUNGER : '')))
+    .replace('{PERSONA}', beforeBlock + personaCore)
     .replace('{POKE_SUFFIX}', p.pokeSuffix || '（还没设置，你可以用 [设置拍一拍: xxx] 定一个属于你的后缀）');
   const msgs = [{ role: 'system', content: sys }];
   // 拉黑状态注入（双向、不对称）：
@@ -3851,12 +3876,10 @@ function buildMessages(p, useVision = false) {
     msgs[0].content += `\n\n【当前关系状态】你把TA拉黑了（你生气发起的）。TA 还在给你发消息哄你，你每一条都看得见。但你现在不能回复——你输出任何内容都会被系统拒收，TA 那边只会显示"消息已发出，但被对方拒收了"。你只有两个选择：气消了想理TA——输出一行 [解除拉黑]，系统会解除拉黑并把你这段正常的话发给TA；还没消气——输出一行 [拒收]，继续保持沉默晾着TA。`;
   }
 
-  // 世界书注入：全局自动绑定 + 局部按人设绑定，关键词命中最近对话时注入设定
-  const recentTextForWB = list.slice(-30).map(m => m.text || '').join('\n');
-  const wbEntries = collectWorldbookEntries(p, recentTextForWB);
-  if (wbEntries.length) {
-    const wbBlock = wbEntries.map(en => `- ${en.content}`).join('\n');
-    msgs[0].content += `\n\n【世界书 · 背景设定（以下是你们共同世界的设定，请在回应中自然遵循，不要复述）】\n${wbBlock}`;
+  // 人设提示词后（after_persona）注入到系统提示词末尾
+  if (wbAfter.length) {
+    const wbBlock = wbAfter.map(en => `- ${en.content}`).join('\n');
+    msgs[0].content += `\n\n【世界书 · 背景设定（请在回应中自然遵循，不要复述）】\n${wbBlock}`;
   }
   // 找出最后 2 条图片/表情消息，在识图模式下附带真实图像，避免历史图片过多撑爆请求体积
   const visionTargetIds = new Set();
@@ -3922,6 +3945,28 @@ function buildMessages(p, useVision = false) {
     if (m.type === 'whisper') return; // 心声是私密的，不放入对话历史
     if (m.text) msgs.push({ role: m.role === 'me' ? 'user' : 'assistant', content: m.text });
   });
+
+  // 按深度插入到对话上下文（depth=0 贴在最后一条对话前/后，数字越大越靠前；同深度先系统后用户）
+  if (wbDepth.length) {
+    const grouped = {};
+    wbDepth.forEach(en => {
+      const k = en.depth + '|' + en.position;
+      if (!grouped[k]) grouped[k] = { depth: en.depth, role: en.position === 'depth_user' ? 'user' : 'system', items: [] };
+      grouped[k].items.push(en.content);
+    });
+    // 按深度从大到小插入，避免前面 splice 偏移影响后面的索引；最小索引为 1（不插到 system[0] 前面）
+    // 按 depth 从小到大（插槽位置从大到小）从末尾往前插，后面的插入点不受影响
+    const baseLen = msgs.length;
+    const packs = Object.values(grouped).sort((x, y) => x.depth - y.depth);
+    packs.forEach(pk => {
+      const pos = Math.max(1, baseLen - pk.depth);
+      const body = pk.role === 'system'
+        ? `[系统提示 / 补充设定]\n${pk.items.map(t => '- ' + t).join('\n')}`
+        : pk.items.join('\n');
+      msgs.splice(pos, 0, { role: pk.role, content: body });
+    });
+  }
+
   return msgs;
 }
 
@@ -6605,7 +6650,15 @@ async function offlineTurn(p, userAction) {
   const sys = `你是一位温柔的文游叙述者，正在与用户进行「线下约会」文字扮演。
 
 【世界观】用户（${userName}）正与「${p.name}」在现实世界里线下见面约会——这是线上聊天的延续。
-【人设】${p.prompt || p.sign || p.name + '（人设未详写，请自然温柔地扮演）'}
+${(() => {
+  const wbE = collectWorldbookEntries(p, (history || '') + '\n' + (userAction || ''));
+  const bef = wbE.filter(e => e.position === 'before_persona').map(e => '- ' + e.content).join('\n');
+  return bef ? '【世界观前设】\n' + bef + '\n' : '';
+})()}【人设】${p.prompt || p.sign || p.name + '（人设未详写，请自然温柔地扮演）'}${(() => {
+  const wbE = collectWorldbookEntries(p, (history || '') + '\n' + (userAction || ''));
+  const aft = wbE.filter(e => e.position !== 'before_persona').map(e => '- ' + e.content).join('\n');
+  return aft ? '\n【世界书设定（自然遵循）】\n' + aft : '';
+})()}
 【线上记忆（约会的底色）】你们的近期聊天如下，约会的地点、话题、氛围请自然从这里生长出来（例如最近聊过想吃什么、想去哪、最近的心情），不要凭空另起炉灶：
 ${chatMemory || '（暂无线上记录，请安排一个温柔自然的开场）'}
 ${st.sceneName && st.sceneName !== '线下之约' ? `【指定地点】${st.sceneName}${st.sceneHint ? '：' + st.sceneHint : ''}（约会围绕这里展开）` : ''}
