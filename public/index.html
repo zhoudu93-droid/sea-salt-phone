@@ -4289,7 +4289,7 @@ document.addEventListener('touchmove', function (e) {
   // 在弹层内且不在内部可滚动容器（ios-settings-scroll / 聊天气泡区）里 → 拦截
   const inModal = t.closest('#sea-salt-messages-modal, #cy-virtual-phone, #songyu-worldbook-modal, #wb-category-subpage, #wb-editor-subpage, #ios-settings-app');
   if (!inModal) return;
-  const scrollable = t.closest('.ios-settings-scroll, #msg-bubbles-container, .cy-desktop-view');
+  const scrollable = t.closest('.ios-inner-scroll, .ios-settings-scroll, #msg-bubbles-container, .cy-desktop-view');
   if (!scrollable) {
     e.preventDefault();
   } else {
@@ -4306,7 +4306,7 @@ document.addEventListener('touchmove', function (e) {
   }
 }, { passive: false });
 document.addEventListener('touchend', function (e) {
-  const sc = e.target && e.target.closest ? e.target.closest('.ios-settings-scroll, #msg-bubbles-container, .cy-desktop-view') : null;
+  const sc = e.target && e.target.closest ? e.target.closest('.ios-inner-scroll, .ios-settings-scroll, #msg-bubbles-container, .cy-desktop-view') : null;
   if (sc) sc._lastY = undefined;
 });
 </script>
@@ -6476,7 +6476,7 @@ function escapeHtml(str) {
         </div>
 
         <div class="ios-group-header">全应用图标自定义 (点击换图)</div>
-        <div class="ios-group-card" style="max-height: 52vh; overflow-y: auto;">
+        <div class="ios-group-card ios-inner-scroll" style="max-height: 56vh; overflow-y: auto; -webkit-overflow-scrolling: touch;">
           ${appsRowsHtml}
         </div>
 
