@@ -26,6 +26,86 @@ const API_KEYS = {
 /* ---------------- 小工具 ---------------- */
 const $  = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+/* 通用文档导入助手：仅允许 .txt 和 .docx（严禁 .json） */
+async function readTxtOrDocxFile(file) {
+  if (!file) throw new Error('未选择文件');
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.json')) throw new Error('不支持 JSON 文件，请传 .txt 或 .docx 文档');
+  if (name.endsWith('.doc') && !name.endsWith('.docx')) {
+    throw new Error('旧版 .doc 二进制格式请先另存为 .docx 或 .txt 再导入');
+  }
+  if (!name.endsWith('.txt') && !name.endsWith('.docx')) {
+    throw new Error('仅支持 .txt 或 .docx 文档');
+  }
+  if (name.endsWith('.txt')) {
+    const buf = await file.arrayBuffer();
+    // 自动判断 UTF-8 / GBK（国内 Windows 记事本常存成 ANSI/GBK）
+    let txt = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if ((txt.match(/\uFFFD/g) || []).length > 2) {
+      try { txt = new TextDecoder('gbk').decode(buf); } catch (e) {}
+    }
+    return txt.replace(/\r\n?/g, '\n').trim();
+  }
+  // .docx 本质是 ZIP，本地零依赖解压 word/document.xml
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let pos = 0, xmlBytes = null;
+  // 也从中央目录找，兼容 data descriptor (bit 3) 写法
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  const decName = new TextDecoder('utf-8');
+  const entries = [];
+  if (eocd >= 0) {
+    const cdOffset = dv.getUint32(eocd + 16, true);
+    const cdCount = dv.getUint16(eocd + 10, true);
+    let p = cdOffset;
+    for (let k = 0; k < cdCount && p + 46 <= buf.length; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const compMethod = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const cmtLen = dv.getUint16(p + 32, true);
+      const lfhOff = dv.getUint32(p + 42, true);
+      const fname = decName.decode(buf.subarray(p + 46, p + 46 + nameLen));
+      entries.push({ fname, compMethod, compSize, lfhOff });
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+  }
+  const target = entries.find(e => e.fname === 'word/document.xml');
+  if (!target) throw new Error('Word 文档解析失败：未找到正文内容');
+  const lo = target.lfhOff;
+  if (dv.getUint32(lo, true) !== 0x04034b50) throw new Error('Word 文件头异常');
+  const lNameLen = dv.getUint16(lo + 26, true);
+  const lExtraLen = dv.getUint16(lo + 28, true);
+  const dataStart = lo + 30 + lNameLen + lExtraLen;
+  const raw = buf.subarray(dataStart, dataStart + target.compSize);
+  if (target.compMethod === 0) {
+    xmlBytes = raw;
+  } else if (target.compMethod === 8) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持直接解压 docx，请转存为 .txt 导入');
+    const ds = new DecompressionStream('deflate-raw');
+    const w = ds.writable.getWriter();
+    w.write(raw);
+    w.close();
+    const outBuf = await new Response(ds.readable).arrayBuffer();
+    xmlBytes = new Uint8Array(outBuf);
+  } else {
+    throw new Error('不支持的 docx 压缩方式');
+  }
+  const xmlStr = new TextDecoder('utf-8').decode(xmlBytes);
+  const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+  const paras = Array.from(doc.getElementsByTagName('w:p'));
+  const lines = paras.map(p => {
+    const texts = Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent || '');
+    return texts.join('');
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -1388,6 +1468,10 @@ function personaEditor(p, isNew, backFn) {
         </div>
       </div>
       <input type="file" id="pe-av-input" accept="image/*" hidden>
+      <div style="display:flex;justify-content:center;margin:-6px 0 14px;">
+        <button type="button" id="pe-doc-btn" class="mini-btn" style="font-size:12px;padding:6px 14px;">导入 TXT / Word 文档填人设</button>
+        <input type="file" id="pe-doc-input" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+      </div>
       <div class="field"><div class="field-label">名字</div>
         <input class="field-input" id="pe-name" maxlength="16" value="${esc(p.name)}" placeholder="他叫什么"></div>
       <div class="field"><div class="field-label">备注（显示在列表里的名字，可留空）</div>
@@ -1463,6 +1547,23 @@ function personaEditor(p, isNew, backFn) {
       <div style="height:24px;"></div>
     `,
     onMount() {
+      if ($('#pe-doc-btn') && $('#pe-doc-input')) {
+        $('#pe-doc-btn').onclick = () => $('#pe-doc-input').click();
+        $('#pe-doc-input').onchange = async e => {
+          const f = e.target.files[0]; e.target.value = '';
+          if (!f) return;
+          try {
+            const txt = await readTxtOrDocxFile(f);
+            if (!txt) { toast('文档是空的'); return; }
+            const nm = txt.match(/^(?:姓名|名字|角色名)[:：]\s*([^\n]{1,16})/m);
+            if (nm && !$('#pe-name').value.trim()) $('#pe-name').value = nm[1].trim();
+            else if (!$('#pe-name').value.trim()) $('#pe-name').value = f.name.replace(/\.[^.]+$/, '').slice(0, 14);
+            const pEl = $('#pe-prompt');
+            pEl.value = pEl.value.trim() ? (pEl.value.trim() + '\n\n' + txt) : txt;
+            toast('已导入人设内容');
+          } catch (err) { toast(err.message || '导入失败'); }
+        };
+      }
       $('#pe-av').onclick = () => $('#pe-av-input').click();
       $('#pe-av-input').onchange = e => {
         const f = e.target.files[0]; if (!f) return;
@@ -5732,6 +5833,8 @@ function openStickers() {
             保存添加
           </button>
         </div>
+        <input type="file" id="st-doc-input" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+        <button class="wal-act" id="st-import-doc-btn" style="width:100%;margin-top:9px;font-size:12.5px;">从 TXT / Word 批量导入表情（每行「名字：图片链接」）</button>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px;">
@@ -5774,6 +5877,34 @@ function openStickers() {
         }
       };
 
+      if ($('#st-import-doc-btn') && $('#st-doc-input')) {
+        $('#st-import-doc-btn').onclick = () => $('#st-doc-input').click();
+        $('#st-doc-input').onchange = async e => {
+          const f = e.target.files[0]; e.target.value = '';
+          if (!f) return;
+          try {
+            const txt = await readTxtOrDocxFile(f);
+            if (!txt) { toast('文档是空的'); return; }
+            const lines = txt.split(/\n+/).map(l => l.trim()).filter(Boolean);
+            let added = 0;
+            for (const ln of lines) {
+              const uMatch = ln.match(/(https?:\/\/\S+|data:image\/\S+)/);
+              if (!uMatch) continue;
+              const url = uMatch[1].replace(/[\])>]+$/, '');
+              let name = ln.slice(0, uMatch.index).replace(/[:：\-—|｜,\s]+$/, '').trim();
+              if (!name) name = ln.slice(uMatch.index + uMatch[0].length).replace(/^[:：\-—|｜,\s]+/, '').trim();
+              if (!name) name = '表情' + (S.stickers.length + 1);
+              S.stickers.push({ id: 'st_' + uid(), name: name.slice(0, 18), url });
+              added++;
+            }
+            if (!added) { toast('没在文档里找到图片链接，每行请带 http 图片链接'); return; }
+            saveStickers(); persist();
+            if (S.tab === 'me') renderTab('me');
+            openStickers();
+            toast('批量导入了 ' + added + ' 个表情');
+          } catch (err) { toast(err.message || '导入失败'); }
+        };
+      }
       $('#st-pick-album-btn').onclick = () => $('#st-file-input').click();
 
       $('#st-file-input').onchange = async e => {

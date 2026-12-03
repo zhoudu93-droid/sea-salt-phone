@@ -3949,7 +3949,11 @@
           <span id="wb-sub-back-text">World Book</span>
         </button>
         <span class="ios-nav-title" id="wb-sub-title-text" style="display: block; font-weight: 700;">全局设定</span>
-        <button class="ios-nav-done" onclick="promptAddNewWorldBookEntry()">＋ 新建</button>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="ios-nav-done" style="font-weight:500;" onclick="document.getElementById('wb-import-file').click()">导入</button>
+          <button class="ios-nav-done" onclick="promptAddNewWorldBookEntry()">＋ 新建</button>
+        </div>
+        <input type="file" id="wb-import-file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onchange="importWorldBookDoc(event)">
       </div>
 
       <div class="ios-settings-scroll" id="wb-sub-entries-container" style="padding: 16px;">
@@ -3977,7 +3981,11 @@
 
         <!-- 设定内容：大文本域 -->
         <div style="background: #ffffff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 10px rgba(0,0,0,0.04); padding: 16px; margin-bottom: 14px;">
-          <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e; margin-bottom: 8px;">设定内容（给 AI 的灵魂指令）</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div style="font-size: 13.5px; font-weight: 600; color: #1c1c1e;">设定内容（给 AI 的灵魂指令）</div>
+            <button type="button" onclick="document.getElementById('wb-ed-import-file').click()" style="border:1px solid rgba(58,110,165,0.28);background:rgba(58,110,165,0.08);color:#3a6ea5;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;cursor:pointer;">导入 TXT / Word</button>
+            <input type="file" id="wb-ed-import-file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onchange="importWbEditorDoc(event)">
+          </div>
           <textarea id="wb-ed-content" placeholder="写下具体的设定、故事、禁忌或性格细节……" style="width: 100%; height: 44vh; min-height: 240px; border: none; outline: none; resize: none; font-size: 14.5px; line-height: 1.7; color: #1c1c1e; background: transparent; box-sizing: border-box;"></textarea>
         </div>
 
@@ -6444,9 +6452,9 @@ function escapeHtml(str) {
       const modelCell = (slot, inputId, val, ph) => `
         <div class="ios-row-item" style="cursor: default; flex-direction: column; align-items: flex-start; gap: 6px;">
           <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
-            <div style="font-size: 12px; color: var(--text-sub);">模型代号 (Model)</div>
+            <div style="font-size: 13.5px; color: var(--text-sub); font-weight: 500;">模型代号 (Model)</div>
             <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" class="mini-chip-btn" onclick="fetchApiModels('${slot}')">拉取模型 ⚡</button>
+              <button type="button" class="mini-chip-btn" onclick="fetchApiModels('${slot}')">拉取模型</button>
               <select onchange="if(this.value){ document.getElementById('${inputId}').value=this.value; }" class="mini-chip-select">
                 <option value="">预设推荐 ▾</option>
                 <option value="deepseek-chat">deepseek-chat</option>
@@ -6459,7 +6467,7 @@ function escapeHtml(str) {
               </select>
             </div>
           </div>
-          <input id="${inputId}" type="text" value="${val}" style="width: 100%; border: none; background: transparent; color: var(--text-main); font-size: 14px; outline: none;" placeholder="${ph}">
+          <input id="${inputId}" type="text" value="${val}" style="width: 100%; border: none; background: transparent; color: var(--text-main); font-size: 16px; outline: none; padding: 3px 0;" placeholder="${ph}">
           <div id="sub-api-model-pulled-${slot}" style="display:none; width:100%; margin-top:4px;">
             <select id="sub-api-model-select-${slot}" onchange="if(this.value){ document.getElementById('${inputId}').value=this.value; }" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--accent-color); font-size:12.5px; background:var(--card-bg, #fff); color:var(--text-main); outline:none;">
             </select>
@@ -6467,24 +6475,24 @@ function escapeHtml(str) {
         </div>`;
 
       const cell = (id, label, val, ph, type) => `
-          <div class="ios-row-item" style="cursor: default; flex-direction: column; align-items: flex-start; gap: 4px;">
-            <div style="font-size: 12px; color: var(--text-sub);">${label}</div>
-            <input id="${id}" type="${type || 'text'}" value="${val}" style="width: 100%; border: none; background: transparent; color: var(--text-main); font-size: 14px; outline: none;" placeholder="${ph}">
+          <div class="ios-row-item" style="cursor: default; flex-direction: column; align-items: flex-start; gap: 5px;">
+            <div style="font-size: 13.5px; color: var(--text-sub); font-weight: 500;">${label}</div>
+            <input id="${id}" type="${type || 'text'}" value="${val}" style="width: 100%; border: none; background: transparent; color: var(--text-main); font-size: 16px; outline: none; padding: 3px 0;" placeholder="${ph}">
           </div>`;
 
       titleEl.textContent = "大模型 API";
       contentEl.innerHTML = `
-        <div style="font-size: 12.5px; color: var(--text-sub); padding: 0 4px 8px; line-height: 1.6;">桌面所有应用（含山茶信笺）都从这里读取接口。模型名称支持手动填写、快捷选择或直接从 API 自动拉取。</div>
+        <div style="font-size: 14px; color: var(--text-sub); padding: 0 4px 8px; line-height: 1.6;">桌面所有应用（含山茶信笺）都从这里读取接口。模型名称支持手动填写、快捷选择或直接从 API 自动拉取。</div>
 
         <div class="ios-group-card">
-          <div style="padding: 12px 16px 2px; font-size: 12px; font-weight: 600; color: var(--accent-color); letter-spacing: .08em;">主 API</div>
+          <div style="padding: 13px 16px 2px; font-size: 13.5px; font-weight: 600; color: var(--accent-color); letter-spacing: .08em;">主 API</div>
           ${cell('sub-api-url','接口地址 (Base URL)', savedApiUrl, 'https://api.deepseek.com/v1')}
           ${cell('sub-api-key','API Key 密钥', savedApiKey, 'sk-...', 'password')}
           ${modelCell('primary', 'sub-api-model', savedModel, '手动填写或点上方拉取/预设')}
         </div>
 
         <div class="ios-group-card">
-          <div style="padding: 12px 16px 2px; font-size: 12px; font-weight: 600; color: var(--text-sub); letter-spacing: .08em;">副 API · 备用线路</div>
+          <div style="padding: 13px 16px 2px; font-size: 13.5px; font-weight: 600; color: var(--text-sub); letter-spacing: .08em;">副 API · 备用线路</div>
           ${cell('sub-api-url-b','接口地址 (Base URL)', bUrl, '可留空')}
           ${cell('sub-api-key-b','API Key 密钥', bKey, '可留空', 'password')}
           ${modelCell('secondary', 'sub-api-model-b', bModel, '可留空，支持拉取或手动填写')}
@@ -7086,6 +7094,142 @@ function escapeHtml(str) {
     if (enSw) enSw.classList.toggle('on', item.enabled !== false);
     setWbEditorPos(item.position || 'after_persona');
     document.getElementById('wb-editor-subpage').classList.add('is-open');
+  }
+
+
+/* 通用文档导入助手：仅允许 .txt 和 .docx（严禁 .json） */
+async function readTxtOrDocxFile(file) {
+  if (!file) throw new Error('未选择文件');
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.json')) throw new Error('不支持 JSON 文件，请传 .txt 或 .docx 文档');
+  if (name.endsWith('.doc') && !name.endsWith('.docx')) {
+    throw new Error('旧版 .doc 二进制格式请先另存为 .docx 或 .txt 再导入');
+  }
+  if (!name.endsWith('.txt') && !name.endsWith('.docx')) {
+    throw new Error('仅支持 .txt 或 .docx 文档');
+  }
+  if (name.endsWith('.txt')) {
+    const buf = await file.arrayBuffer();
+    // 自动判断 UTF-8 / GBK（国内 Windows 记事本常存成 ANSI/GBK）
+    let txt = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if ((txt.match(/\uFFFD/g) || []).length > 2) {
+      try { txt = new TextDecoder('gbk').decode(buf); } catch (e) {}
+    }
+    return txt.replace(/\r\n?/g, '\n').trim();
+  }
+  // .docx 本质是 ZIP，本地零依赖解压 word/document.xml
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let pos = 0, xmlBytes = null;
+  // 也从中央目录找，兼容 data descriptor (bit 3) 写法
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  const decName = new TextDecoder('utf-8');
+  const entries = [];
+  if (eocd >= 0) {
+    const cdOffset = dv.getUint32(eocd + 16, true);
+    const cdCount = dv.getUint16(eocd + 10, true);
+    let p = cdOffset;
+    for (let k = 0; k < cdCount && p + 46 <= buf.length; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const compMethod = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const cmtLen = dv.getUint16(p + 32, true);
+      const lfhOff = dv.getUint32(p + 42, true);
+      const fname = decName.decode(buf.subarray(p + 46, p + 46 + nameLen));
+      entries.push({ fname, compMethod, compSize, lfhOff });
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+  }
+  const target = entries.find(e => e.fname === 'word/document.xml');
+  if (!target) throw new Error('Word 文档解析失败：未找到正文内容');
+  const lo = target.lfhOff;
+  if (dv.getUint32(lo, true) !== 0x04034b50) throw new Error('Word 文件头异常');
+  const lNameLen = dv.getUint16(lo + 26, true);
+  const lExtraLen = dv.getUint16(lo + 28, true);
+  const dataStart = lo + 30 + lNameLen + lExtraLen;
+  const raw = buf.subarray(dataStart, dataStart + target.compSize);
+  if (target.compMethod === 0) {
+    xmlBytes = raw;
+  } else if (target.compMethod === 8) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持直接解压 docx，请转存为 .txt 导入');
+    const ds = new DecompressionStream('deflate-raw');
+    const w = ds.writable.getWriter();
+    w.write(raw);
+    w.close();
+    const outBuf = await new Response(ds.readable).arrayBuffer();
+    xmlBytes = new Uint8Array(outBuf);
+  } else {
+    throw new Error('不支持的 docx 压缩方式');
+  }
+  const xmlStr = new TextDecoder('utf-8').decode(xmlBytes);
+  const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+  const paras = Array.from(doc.getElementsByTagName('w:p'));
+  const lines = paras.map(p => {
+    const texts = Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent || '');
+    return texts.join('');
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+
+  async function importWorldBookDoc(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const txt = await readTxtOrDocxFile(f);
+      if (!txt) { appToast('文档是空的'); return; }
+      const baseTitle = f.name.replace(/\.[^.]+$/, '').slice(0, 30) || '导入设定';
+      // 若文档用 === 或 --- 或 【标题】 分隔成多条，智能拆条；否则作为单条打开到编辑器确认
+      const chunks = txt.split(/\n\s*[-=]{3,}\s*\n/).map(c => c.trim()).filter(Boolean);
+      if (chunks.length > 1) {
+        const list = getPureWorldBook(currentWbCategory);
+        chunks.reverse().forEach((c, idx) => {
+          const lines = c.split('\n');
+          const first = lines[0].trim();
+          const hasHead = lines.length > 1 && first.length <= 28;
+          list.unshift({
+            title: hasHead ? first : (baseTitle + ' ' + (chunks.length - idx)),
+            content: hasHead ? lines.slice(1).join('\n').trim() : c,
+            keyword: '',
+            position: 'after_persona',
+            depth: 2,
+            order: 100,
+            enabled: true
+          });
+        });
+        savePureWorldBook(currentWbCategory, list);
+        renderWbEntriesList();
+        refreshWbEntryCounts();
+        appToast('成功导入 ' + chunks.length + ' 条设定');
+      } else {
+        promptAddNewWorldBookEntry();
+        document.getElementById('wb-ed-title').value = baseTitle;
+        document.getElementById('wb-ed-content').value = txt;
+        appToast('已导入正文，核对后点保存');
+      }
+    } catch (err) {
+      appToast(err.message || '导入失败');
+    }
+  }
+  async function importWbEditorDoc(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const txt = await readTxtOrDocxFile(f);
+      if (!txt) { appToast('文档是空的'); return; }
+      const tIn = document.getElementById('wb-ed-title');
+      const cIn = document.getElementById('wb-ed-content');
+      if (tIn && !tIn.value.trim()) tIn.value = f.name.replace(/\.[^.]+$/, '').slice(0, 30);
+      if (cIn) cIn.value = cIn.value.trim() ? (cIn.value.trim() + '\n\n' + txt) : txt;
+      appToast('文档已填入内容');
+    } catch (err) {
+      appToast(err.message || '导入失败');
+    }
   }
 
   function closeWbEditor() {
@@ -8679,6 +8823,9 @@ function escapeHtml(str) {
       + '<label id="ps-av-pick" style="width:76px;height:76px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#f7cdd8,#eadcf7);display:flex;align-items:center;justify-content:center;cursor:pointer;border:3px solid #fff;box-shadow:0 6px 18px -6px rgba(180,120,150,.35);">'
       + '<div id="ps-av-view">'+(av ? '<img src="'+av+'" style="width:100%;height:100%;object-fit:cover;">' : '<span style="font-size:11px;color:#b06a86;">换头像</span>')+'</div></label>'
       + '<input type="file" id="ps-av-input" accept="image/*" hidden></div>'
+      + '<div style="display:flex;justify-content:center;margin-bottom:14px;">'
+      + '<button type="button" id="ps-doc-btn" style="border:1px solid rgba(232,138,165,.45);background:rgba(232,138,165,.1);color:#c4698a;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;">导入 TXT / Word 文档填人设</button>'
+      + '<input type="file" id="ps-doc-input" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>'
       + '<div style="display:flex;flex-direction:column;gap:12px;">'
       + f('n','名字', inp('ps-f-name', p.name||'', 'TA 叫什么'))
       + f('r','备注（列表里显示的名字，可留空）', inp('ps-f-remark', p.remark||'', '例如：阿愿'))
@@ -8724,6 +8871,29 @@ function escapeHtml(str) {
         b.style.background = '#f7b2c4'; b.style.color = '#fff'; b.classList.add('ps-on');
       };
     });
+    var psDocBtn = document.getElementById('ps-doc-btn');
+    var psDocInp = document.getElementById('ps-doc-input');
+    if (psDocBtn && psDocInp) {
+      psDocBtn.onclick = function(){ psDocInp.click(); };
+      psDocInp.onchange = async function(e){
+        var file = e.target.files[0]; e.target.value = '';
+        if (!file) return;
+        try {
+          var txt = await readTxtOrDocxFile(file);
+          if (!txt) { appToast('文档是空的'); return; }
+          var pIn = document.getElementById('ps-f-prompt');
+          var nIn = document.getElementById('ps-f-name');
+          // 若文档里写了 "名字：xxx" / "姓名：xxx"，自动抽出来填到名字框
+          var nm = txt.match(/^(?:姓名|名字|角色名)[:：]\s*([^\n]{1,16})/m);
+          if (nm && nIn && !nIn.value.trim()) nIn.value = nm[1].trim();
+          else if (nIn && !nIn.value.trim()) nIn.value = file.name.replace(/\.[^.]+$/, '').slice(0, 14);
+          if (pIn) pIn.value = pIn.value.trim() ? (pIn.value.trim() + '\n\n' + txt) : txt;
+          appToast('已导入人设内容');
+        } catch (err) {
+          appToast(err.message || '导入失败');
+        }
+      };
+    }
     document.getElementById('ps-av-pick').onclick = function(){ document.getElementById('ps-av-input').click(); };
     document.getElementById('ps-av-input').onchange = function(e){
       var file = e.target.files[0]; if(!file) return;
