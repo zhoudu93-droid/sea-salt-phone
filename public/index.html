@@ -1863,24 +1863,29 @@
 
     .mini-chip-btn {
       font-size: 13px;
-      padding: 8px 16px;
+      padding: 7px 12px;
       border-radius: 10px;
       background: var(--accent-light, #ebf4ff);
       color: var(--accent-color, #3a8ee6);
       border: 1px solid rgba(58,142,230,0.25);
       cursor: pointer;
       font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .mini-chip-btn:active { opacity: .8; }
     .mini-chip-select {
       font-size: 13px;
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 10px;
       background: transparent;
       color: var(--text-sub, #666);
       border: 1px solid rgba(0,0,0,0.1);
       outline: none;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      max-width: 120px;
     }
 
     /* 设置顶部导航栏 */
@@ -1927,9 +1932,13 @@
 
     /* 设置内容可滚动容器 */
     .ios-settings-scroll {
-      flex: 1;
+      flex: 1 1 0%;
+      min-height: 0;
       overflow-y: auto;
-      padding: 12px 16px calc(var(--safe-bottom) + 40px);
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
+      padding: 12px 16px calc(var(--safe-bottom) + 48px);
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -2031,6 +2040,7 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
       display: flex;
       flex-direction: column;
+      flex-shrink: 0;
     }
     .ios-group-header {
       font-size: 12px;
@@ -4344,11 +4354,16 @@ document.addEventListener('touchmove', function (e) {
   // 在弹层内且不在内部可滚动容器（ios-settings-scroll / 聊天气泡区）里 → 拦截
   const inModal = t.closest('#sea-salt-messages-modal, #cy-virtual-phone, #songyu-worldbook-modal, #wb-category-subpage, #wb-editor-subpage, #ios-settings-app');
   if (!inModal) return;
+  // 原生表单控件（select / textarea / range 等）直接放行
+  if (t.closest('select, textarea, input[type="range"]')) return;
   const scrollable = t.closest('.ios-inner-scroll, .ios-settings-scroll, #msg-bubbles-container, .cy-desktop-view');
   if (!scrollable) {
     e.preventDefault();
   } else {
-    // 可滚动容器：内容不超屏 → 拦截；超屏且没滚到对应边界 → 放行（不拦）；到边界 → 拦截防回弹
+    // 只对明确要求锁死的空白页/信息弹窗拦截橡皮筋；设置滚动区 (.ios-settings-scroll) 与内部滚区完全放行原生滚动
+    if (scrollable.classList.contains('ios-settings-scroll') || scrollable.classList.contains('ios-inner-scroll')) {
+      return;
+    }
     if (scrollable.scrollHeight <= scrollable.clientHeight + 1) {
       e.preventDefault();
     } else {
@@ -6450,10 +6465,10 @@ function escapeHtml(str) {
       const bModel = localStorage.getItem('sea_salt_api_model_b') || '';
       
       const modelCell = (slot, inputId, val, ph) => `
-        <div class="ios-row-item" style="cursor: default; flex-direction: column; align-items: flex-start; gap: 6px;">
-          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
-            <div style="font-size: 13.5px; color: var(--text-sub); font-weight: 500;">模型代号 (Model)</div>
-            <div style="display:flex; gap:6px; align-items:center;">
+        <div class="ios-row-item" style="cursor: default; flex-direction: column; align-items: flex-start; gap: 8px;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap: 8px; flex-wrap: wrap;">
+            <div style="font-size: 13.5px; color: var(--text-sub); font-weight: 500; white-space: nowrap;">模型代号 (Model)</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-shrink: 0;">
               <button type="button" class="mini-chip-btn" onclick="fetchApiModels('${slot}')">拉取模型</button>
               <select onchange="if(this.value){ document.getElementById('${inputId}').value=this.value; }" class="mini-chip-select">
                 <option value="">预设推荐 ▾</option>
@@ -6468,8 +6483,8 @@ function escapeHtml(str) {
             </div>
           </div>
           <input id="${inputId}" type="text" value="${val}" style="width: 100%; border: none; background: transparent; color: var(--text-main); font-size: 16px; outline: none; padding: 3px 0;" placeholder="${ph}">
-          <div id="sub-api-model-pulled-${slot}" style="display:none; width:100%; margin-top:4px;">
-            <select id="sub-api-model-select-${slot}" onchange="if(this.value){ document.getElementById('${inputId}').value=this.value; }" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--accent-color); font-size:12.5px; background:var(--card-bg, #fff); color:var(--text-main); outline:none;">
+          <div id="sub-api-model-pulled-${slot}" style="display:none; width:100%; margin-top:4px; position:relative; z-index:2;">
+            <select id="sub-api-model-select-${slot}" onchange="if(this.value){ document.getElementById('${inputId}').value=this.value; }" style="width:100%; min-height:40px; padding:8px 10px; border-radius:10px; border:1px solid var(--accent-color); font-size:14px; line-height:1.4; background:#ffffff; color:#1c1c1e; outline:none; box-sizing:border-box;">
             </select>
           </div>
         </div>`;
@@ -6498,7 +6513,7 @@ function escapeHtml(str) {
           ${modelCell('secondary', 'sub-api-model-b', bModel, '可留空，支持拉取或手动填写')}
         </div>
 
-        <button class="settings-btn" style="width: 100%; padding: 12px; margin-top: 14px;" onclick="saveIosApiSettings()">保存接口配置</button>
+        <button class="settings-btn" style="width: 100%; padding: 13px; margin-top: 10px; flex-shrink: 0;" onclick="saveIosApiSettings()">保存接口配置</button>
       `;
     } else if (pageKey === 'theme') {
       titleEl.textContent = "色彩芳名";
