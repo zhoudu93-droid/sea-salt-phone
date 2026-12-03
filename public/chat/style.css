@@ -4133,3 +4133,34 @@ html[data-theme="midnight"] .of-me-line { background: rgba(255,255,255,.92); }
   color: #3a3a40;
   word-break: break-word;
 }
+
+/* v200：人设语言选择按钮 & 气泡底部中文译文 */
+.pe-lang-btn {
+  flex: 1; min-width: 60px; padding: 8px 0;
+  border-radius: 11px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text-3);
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: all .15s ease;
+}
+.pe-lang-btn.on {
+  background: var(--accent); border-color: var(--accent);
+  color: #fff; box-shadow: 0 3px 10px rgba(216,130,158,.25);
+}
+.msg-trans-line {
+  margin-top: 4px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #6b6b76;
+  max-width: 245px;
+  word-break: break-word;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+html[data-theme="midnight"] .msg-trans-line {
+  background: rgba(28, 38, 56, 0.9);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #b4becf;
+}

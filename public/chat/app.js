@@ -1403,6 +1403,24 @@ function personaEditor(p, isNew, backFn) {
       <div class="field"><div class="field-label">拍一拍自定义文案后缀</div>
         <input class="field-input" id="pe-pokesuffix" maxlength="30" value="${esc(p.pokeSuffix || '')}" placeholder="例如：的小脑袋 / 的手心"></div>
 
+      <!-- TA 说话语言 & 中文翻译 -->
+      <div class="field">
+        <div class="field-label" style="margin-bottom:7px;">TA 说话语言 & 中文翻译</div>
+        <div style="font-size:11px;color:var(--text-4);line-height:1.4;margin-bottom:8px;">选日文/英文/韩文后 TA 会用该语言聊天，开启翻译可在气泡下方自动附中文译文</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="pe-lang-btn ${!p.replyLang ? 'on' : ''}" data-lang="">中文</button>
+          <button type="button" class="pe-lang-btn ${p.replyLang === 'ja' ? 'on' : ''}" data-lang="ja">日文</button>
+          <button type="button" class="pe-lang-btn ${p.replyLang === 'en' ? 'on' : ''}" data-lang="en">英文</button>
+          <button type="button" class="pe-lang-btn ${p.replyLang === 'ko' ? 'on' : ''}" data-lang="ko">韩文</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="font-size:12.5px;color:var(--text-2);">开启中文翻译（在气泡下显示中文）</div>
+          <button type="button" class="tg-switch ${p.showTrans !== false ? 'on' : ''}" id="pe-showtrans" aria-label="开启中文翻译">
+            <span class="tg-knob"></span>
+          </button>
+        </div>
+      </div>
+
       <!-- 关系位置：年上 / 年下（挂接阿愿提示词库 v6 / v7） -->
       <div class="field">
         <div class="field-label" style="margin-bottom:7px;">关系位置</div>
@@ -1464,6 +1482,14 @@ function personaEditor(p, isNew, backFn) {
       if (taBtn) {
         taBtn.onclick = () => taBtn.classList.toggle('on');
       }
+      const stBtn = $('#pe-showtrans');
+      if (stBtn) stBtn.onclick = () => stBtn.classList.toggle('on');
+      document.querySelectorAll('.pe-lang-btn').forEach(b => {
+        b.onclick = () => {
+          document.querySelectorAll('.pe-lang-btn').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+        };
+      });
       document.querySelectorAll('.pe-rel-btn').forEach(b => {
         b.onclick = () => {
           document.querySelectorAll('.pe-rel-btn').forEach(x => x.classList.remove('on'));
@@ -1485,6 +1511,10 @@ function personaEditor(p, isNew, backFn) {
         p.timeAware = taBtn ? taBtn.classList.contains('on') : true;
         const relBtn = document.querySelector('#pe-sheet .pe-rel-btn.on') || document.querySelector('.pe-rel-btn.on');
         p.relation = relBtn ? relBtn.dataset.rel : '';
+        const langBtn = document.querySelector('.pe-lang-btn.on');
+        p.replyLang = langBtn ? langBtn.dataset.lang : '';
+        const stBtn2 = $('#pe-showtrans');
+        p.showTrans = stBtn2 ? stBtn2.classList.contains('on') : true;
         const t = parseFloat(slider ? slider.value : p.temp);
         p.temp = isNaN(t) ? 0.85 : Math.min(2, Math.max(0, t));
         p.avatar = av;
@@ -2047,6 +2077,26 @@ function openChatSettingsPage(p) {
           </button>
         </div>
 
+        <div class="profile-menu-item" id="cs-lang-row">
+          <div class="profile-menu-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+          </div>
+          <div class="profile-menu-label">回复语言</div>
+          <div class="profile-menu-extra" id="cs-lang-state">${({ja:'日文',en:'英文',ko:'韩文'})[p.replyLang] || '中文'}</div>
+          <div class="profile-menu-arrow">›</div>
+        </div>
+
+        <div class="profile-menu-item" id="cs-trans-row">
+          <div class="profile-menu-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h10M7 14h6"/></svg>
+          </div>
+          <div class="profile-menu-label">显示中文翻译</div>
+          <div class="profile-menu-extra" id="cs-trans-state">${p.showTrans !== false ? '开启' : '关闭'}</div>
+          <button type="button" class="tg-switch ${p.showTrans !== false ? 'on' : ''}" id="cs-trans-switch" aria-label="中文翻译开关">
+            <span class="tg-knob"></span>
+          </button>
+        </div>
+
         <div class="profile-menu-item" id="cs-worldbook">
           <div class="profile-menu-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.4"/><path d="M4 12h16M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
@@ -2121,6 +2171,35 @@ function openChatSettingsPage(p) {
         };
       }
       $('#cs-edit-korean').onclick = () => editKoreanQuoteSheet(p, backToThis);
+      // 回复语言快速切换（中文 / 日文 / 英文 / 韩文）
+      $('#cs-lang-row').onclick = () => {
+        const opts = [{k:'',t:'中文（默认）'},{k:'ja',t:'日文（日本語）'},{k:'en',t:'英文（English）'},{k:'ko',t:'韩文（한국어）'}];
+        openSheet({
+          title: '选择 TA 回复的语言',
+          items: opts.map(o => ({
+            text: o.t + ((p.replyLang||'') === o.k ? '  ✓' : ''),
+            act: () => {
+              p.replyLang = o.k;
+              savePersonas(); persist();
+              const el = $('#cs-lang-state'); if (el) el.textContent = ({ja:'日文',en:'英文',ko:'韩文'})[o.k] || '中文';
+              toast('已切换为' + o.t.split('（')[0]);
+            }
+          }))
+        });
+      };
+      // 翻译开关：立即生效，已生成的翻译气泡即时显隐
+      const trSwitch = $('#cs-trans-switch');
+      if (trSwitch) {
+        trSwitch.onclick = (e) => {
+          e.stopPropagation();
+          trSwitch.classList.toggle('on');
+          p.showTrans = trSwitch.classList.contains('on');
+          savePersonas(); persist();
+          const stEl = $('#cs-trans-state'); if (stEl) stEl.textContent = p.showTrans ? '开启' : '关闭';
+          if (S.openId === p.id) renderThread(false);
+          toast(p.showTrans ? '已开启中文翻译' : '已关闭中文翻译');
+        };
+      }
       $('#cs-worldbook').onclick = () => openWorldbookPage(p, backToThis);
 
       $('#cs-change-bg').onclick = () => {
@@ -2454,53 +2533,76 @@ function openChat(pid) {
     bodyForDrawer.addEventListener('touchstart', () => { const dd = $('#cp-drawer'); if (dd && !dd.classList.contains('hidden')) dd.classList.add('hidden'); }, { passive: true });
   }
 
-  // 键盘只顶输入框：visualViewport 缩小时输入栏贴到键盘上沿，聊天区不动
+  // 键盘只顶输入框（全平台兼容 iOS Safari + 安卓红米/vivo Chrome）：
+  // - iOS / overlays-content 生效时：innerHeight 不变，vv.height 缩小 → overlap > 60，输入栏 fixed 贴键盘上沿
+  // - 安卓 Chrome 在 iframe 里常出现：vv.height 跟着外层缩小或 parent 顶起了 iframe → 检测父/自身基准高度差，
+  //   或 focus 时直接确保输入栏在可视区域底部上方（scrollIntoView + 父级/自身 vv 双重核算）
   const inputBar = $('#cp-input');
+  const fieldEl = $('#cp-field');
   const quoteBox = $('#cp-quote-container');
   const drawer = $('#cp-drawer');
   const vv = window.visualViewport;
+  const pvv = (window.parent && window.parent !== window) ? window.parent.visualViewport : null;
   if (vv && inputBar) {
     let vvTimer = null;
+    let baseH = Math.max(window.innerHeight, vv.height);
     const onVV = () => {
-      // 安卓适配：安卓键盘动画会连续触发 resize，防抖避免输入栏抖动
       if (vvTimer) clearTimeout(vvTimer);
       vvTimer = setTimeout(() => {
-      const overlap = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-      if (overlap > 60) {
-        // 键盘弹出：输入栏钉到键盘上沿
-        inputBar.style.position = 'fixed';
-        inputBar.style.bottom = overlap + 'px';
-        inputBar.style.left = '14px';
-        inputBar.style.right = '14px';
-        if (quoteBox && !quoteBox.classList.contains('hidden')) {
-          quoteBox.style.position = 'fixed';
-          quoteBox.style.bottom = (overlap + inputBar.offsetHeight + 10) + 'px';
-          quoteBox.style.left = '14px';
-          quoteBox.style.right = '14px';
-          quoteBox.style.zIndex = '36';
+        if (vv.height > baseH) baseH = vv.height;
+        // 计算真正被键盘遮挡的底部高度：
+        // 若浏览器自身已经把窗口缩矮（innerHeight < baseH - 60），说明窗口底边就是键盘上沿，不需要再加 bottom
+        const winShrunk = (baseH - window.innerHeight) > 60;
+        let overlap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        // 若在 iframe 内且父页 visualViewport 缩小了、但当前 iframe 仍撑满全屏（overlays-content 没缩子窗），取父页被遮高度
+        if (!winShrunk && overlap <= 60 && pvv) {
+          const pBase = Math.max(window.parent.innerHeight, pvv.height);
+          const pOverlap = Math.max(0, pBase - pvv.height - pvv.offsetTop);
+          if (pOverlap > 60) overlap = pOverlap;
         }
-        if (drawer && !drawer.classList.contains('hidden')) {
-          drawer.style.position = 'fixed';
-          drawer.style.bottom = (overlap + inputBar.offsetHeight + 10) + 'px';
-          drawer.style.zIndex = '50';
+        if (overlap > 60) {
+          inputBar.style.position = 'fixed';
+          inputBar.style.bottom = overlap + 'px';
+          inputBar.style.left = '14px';
+          inputBar.style.right = '14px';
+          if (quoteBox && !quoteBox.classList.contains('hidden')) {
+            quoteBox.style.position = 'fixed';
+            quoteBox.style.bottom = (overlap + inputBar.offsetHeight + 10) + 'px';
+            quoteBox.style.left = '14px';
+            quoteBox.style.right = '14px';
+            quoteBox.style.zIndex = '36';
+          }
+          if (drawer && !drawer.classList.contains('hidden')) {
+            drawer.style.position = 'fixed';
+            drawer.style.bottom = (overlap + inputBar.offsetHeight + 10) + 'px';
+            drawer.style.zIndex = '50';
+          }
+        } else {
+          inputBar.style.position = '';
+          inputBar.style.bottom = '';
+          inputBar.style.left = '';
+          inputBar.style.right = '';
+          if (quoteBox) { quoteBox.style.position = ''; quoteBox.style.bottom = ''; quoteBox.style.zIndex = ''; }
+          if (drawer) { drawer.style.position = ''; drawer.style.bottom = ''; }
+          // 若 Chrome 把窗口缩矮了（resizes-content 模式），把输入框滚进可视区并顺手拉到最新消息
+          if (winShrunk) {
+            try { inputBar.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+            scrollBottom();
+          }
         }
-      } else {
-        inputBar.style.position = '';
-        inputBar.style.bottom = '';
-        inputBar.style.left = '';
-        inputBar.style.right = '';
-        if (quoteBox) { quoteBox.style.position = ''; quoteBox.style.bottom = ''; quoteBox.style.zIndex = ''; }
-        if (drawer) { drawer.style.position = ''; drawer.style.bottom = ''; }
-      }
-      }, 120);
+      }, 90);
     };
     vv.addEventListener('resize', onVV);
     vv.addEventListener('scroll', onVV);
-    // 安卓部分机型键盘不触发 vv.resize，补 innerHeight 兜底
+    if (pvv) { pvv.addEventListener('resize', onVV); pvv.addEventListener('scroll', onVV); }
+    if (fieldEl) {
+      fieldEl.addEventListener('focus', () => { setTimeout(onVV, 120); setTimeout(onVV, 360); });
+      fieldEl.addEventListener('blur', () => { setTimeout(onVV, 120); });
+    }
     let lastIH = window.innerHeight;
     window.addEventListener('resize', () => {
       const ih = window.innerHeight;
-      if (Math.abs(ih - lastIH) > 80) { lastIH = ih; setTimeout(onVV, 150); }
+      if (Math.abs(ih - lastIH) > 60) { lastIH = ih; setTimeout(onVV, 120); }
     });
   }
 
@@ -2893,6 +2995,7 @@ function openMsgActionMenu(e, mid, p) {
     ${m.role === 'me' ? `<div class="msg-pop-item" data-act="recall">撤回</div>` : ''}
     ${isThem ? `<div class="msg-pop-item" data-act="fav">收藏</div>` : ''}
     ${isVoice ? `<div class="msg-pop-item" data-act="totext">转文字</div>` : ''}
+    ${m.type === 'text' && m.text ? `<div class="msg-pop-item" data-act="translate">${m.zh ? '重译' : '翻译'}</div>` : ''}
     <div class="msg-pop-item" data-act="quote">引用</div>
     <div class="msg-pop-item" data-act="select">多选</div>
     <div class="msg-pop-item danger" data-act="del">删除</div>
@@ -2940,6 +3043,9 @@ function openMsgActionMenu(e, mid, p) {
       try { closeMsgActionMenu(); } catch (e) {}
       window._vtOpenId = (window._vtOpenId === m.id) ? null : m.id;
       renderThread(false);
+    } else if (act === 'translate') {
+      try { closeMsgActionMenu(); } catch (e) {}
+      translateSingleMsg(m, p);
     } else if (act === 'quote') {
       setQuoteMsg(m, p);
     } else if (act === 'select') {
@@ -3149,6 +3255,9 @@ function msgHtml(m, p, isMe, opts = {}) {
     `;
   } else {
     bubbleInner += `<div class="msg-bubble">${esc(m.text)}</div>`;
+    if (m.zh && p.showTrans !== false) {
+      bubbleInner += `<div class="msg-trans-line">${esc(m.zh)}</div>`;
+    }
   }
 
   // 状态判定：发出去默认是「未读」，点回复触发后更新为「已读」
@@ -3181,6 +3290,26 @@ function msgHtml(m, p, isMe, opts = {}) {
       </div>
     </div>
   `;
+}
+
+async function translateSingleMsg(m, p) {
+  const cfg = apiSlots();
+  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  if (!api) { toast('请先到桌面设置好 API'); return; }
+  toast('正在翻译…');
+  try {
+    const zh = await streamChat(api, [
+      { role: 'system', content: '你是专业口语翻译，把下面这条聊天消息精准自然地翻译成中文。只输出中文译文，不要引号、不要解释。' },
+      { role: 'user', content: m.text }
+    ], 0.3, null);
+    const clean = (zh || '').trim();
+    if (clean) {
+      m.zh = clean;
+      if (p.showTrans === false) p.showTrans = true;
+      saveChats(); savePersonas(); persist();
+      renderThread(false);
+    }
+  } catch (e) { toast('翻译失败：' + e.message.slice(0, 30)); }
 }
 
 function scrollBottom() {
@@ -3876,6 +4005,15 @@ function buildMessages(p, useVision = false) {
     msgs[0].content += `\n\n【当前关系状态】你把TA拉黑了（你生气发起的）。TA 还在给你发消息哄你，你每一条都看得见。但你现在不能回复——你输出任何内容都会被系统拒收，TA 那边只会显示"消息已发出，但被对方拒收了"。你只有两个选择：气消了想理TA——输出一行 [解除拉黑]，系统会解除拉黑并把你这段正常的话发给TA；还没消气——输出一行 [拒收]，继续保持沉默晾着TA。`;
   }
 
+  // 回复语言 & 翻译模式注入
+  if (p.replyLang) {
+    const langMap = { ja: '地道口语化的日文（日本語，保留关西腔/人设口癖）', en: '地道口语化的英文（English）', ko: '地道口语化的韩文（한국어）' };
+    const langDesc = langMap[p.replyLang] || p.replyLang;
+    const needTrans = (p.showTrans !== false);
+    msgs[0].content += `\n\n【特别规则：回复语言】\n- 你现在必须用**${langDesc}**和对方发消息（即使对方发中文过来，你也要用${langDesc}自然回复，保持你的人设、断句和气泡习惯）。`
+      + (needTrans ? `\n- **每一条气泡后面紧跟中文翻译**：用 ||zh|| 分隔原文和中文翻译，格式严格为：「原文 ||zh|| 中文翻译」（例如：「今日外めっちゃ寒ない?? ||zh|| 今天外面也太冷了吧??」）。除了 ||zh|| 之外不要加多余括号或说明；系统会把中文翻译小字折叠挂在气泡下面。` : '');
+  }
+
   // 人设提示词后（after_persona）注入到系统提示词末尾
   if (wbAfter.length) {
     const wbBlock = wbAfter.map(en => `- ${en.content}`).join('\n');
@@ -4391,9 +4529,17 @@ async function reply(pid, regenHint) {
       if (item.type === 'sticker') {
         pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'sticker', text: item.text, stickerName: item.stickerName, time: Date.now() });
       } else if (item.type === 'voice') {
-        pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'voice', text: item.text, time: Date.now() });
+        let vtxt = item.text || '', vzh = '';
+        if (vtxt.includes('||zh||')) {
+          const sp = vtxt.split('||zh||'); vtxt = sp[0].trim(); vzh = sp.slice(1).join('').trim();
+        }
+        pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'voice', text: vtxt, zh: vzh, time: Date.now() });
       } else {
-        pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'text', text: item.text, time: Date.now() });
+        let btxt = item.text || '', bzh = '';
+        if (btxt.includes('||zh||')) {
+          const sp = btxt.split('||zh||'); btxt = sp[0].trim(); bzh = sp.slice(1).join('').trim();
+        }
+        pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'text', text: btxt, zh: bzh, time: Date.now() });
       }
       renderThread();
     }, (i + 1) * 380);

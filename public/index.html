@@ -2,10 +2,10 @@
 <html lang="zh-CN" data-theme="sea-salt">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
 <link rel="prefetch" href="chat/index.html" as="document">
-<link rel="prefetch" href="chat/style.css?v=164" as="style">
-<link rel="prefetch" href="chat/app.js?v=164" as="script">
+<link rel="prefetch" href="chat/style.css?v=200" as="style">
+<link rel="prefetch" href="chat/app.js?v=200" as="script">
   <title>海盐白山茶</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -259,7 +259,9 @@
       width: 100%;
       overflow-x: auto;
       overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch;
       touch-action: pan-x;
+      overscroll-behavior-x: contain;
       overscroll-behavior-y: none;
       scroll-snap-type: x mandatory;
       display: flex;
@@ -274,6 +276,7 @@
       max-width: 100%;
       height: 100%;
       scroll-snap-align: start;
+      scroll-snap-stop: always;
       overflow-y: hidden !important;
       touch-action: pan-x;
       overscroll-behavior-y: none;
@@ -798,7 +801,7 @@
     .app-item {
       user-select: none;
       -webkit-user-select: none;
-      touch-action: pan-y;
+      touch-action: pan-x;
       position: relative;
     }
 
@@ -4555,6 +4558,47 @@ function appToast(msg) {
 
   // 2. 双页滑动监听
   const viewport = document.getElementById('slider-viewport');
+
+  // 注册 Service Worker：满足安卓 Chrome（vivo/红米等）PWA 安装前置条件，点添加到主屏直接安装为独立应用
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+
+  // 桌面翻页兜底：解决安卓/iOS横滑偶尔被子卡片吃掉、scroll-snap卡半屏的问题
+  (function bindDesktopSwipeAssist() {
+    var vp = document.getElementById('slider-viewport');
+    if (!vp) return;
+    var sx = 0, sy = 0, stLeft = 0, stT = 0;
+    vp.addEventListener('touchstart', function(e) {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      stLeft = vp.scrollLeft;
+      stT = Date.now();
+    }, { passive: true });
+    vp.addEventListener('touchend', function(e) {
+      if (typeof isEditingMode !== 'undefined' && isEditingMode) return;
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - sx;
+      var dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
+      var w = vp.offsetWidth || window.innerWidth || 390;
+      var startPage = Math.round(stLeft / w);
+      var dt = Date.now() - stT;
+      // 快速滑动或距离超过屏幕 1/5 → 强制吸附目标页，避免半停顿不走
+      if (dt < 380 || Math.abs(dx) > w * 0.22) {
+        var target = dx < 0 ? Math.min(3, startPage + 1) : Math.max(0, startPage - 1);
+        setTimeout(function() {
+          if (Math.abs(vp.scrollLeft - target * w) > 8) {
+            vp.scrollTo({ left: target * w, behavior: 'smooth' });
+          }
+        }, 40);
+      }
+    }, { passive: true });
+  })();
+
   function handlePageScroll() {
     const scrollLeft = viewport.scrollLeft;
     const pageWidth = viewport.offsetWidth || 1;
@@ -8643,6 +8687,15 @@ function escapeHtml(str) {
       + f('p','人设 · 他是谁（性格 / 身份 / 说话方式）', ta('ps-f-prompt', p.prompt||'', '越具体越像他。例如：习惯先把别人的情绪安顿好，话不多，但每一句都认真。', 5))
       + f('g','开场白（第一次打开对话时 TA 的话，可留空）', ta('ps-f-greeting', p.greeting||'', '留空则等你先开口', 3))
       + f('k','拍一拍后缀', inp('ps-f-poke', p.pokeSuffix||'', '例如：的小脑袋'))
+      + '<div><div style="font-size:11.5px;font-weight:600;color:#9a8f96;margin-bottom:5px;">TA 说话语言 & 中文翻译</div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">'
+      + [['','中文（默认）'],['ja','日文'],['en','英文'],['ko','韩文']].map(function(it){
+          var on = (p.replyLang||'')===it[0];
+          return '<button type="button" class="ps-lang-btn'+(on?' ps-on':'')+'" data-lang="'+it[0]+'" style="flex:1;min-width:68px;padding:8px 0;border-radius:11px;border:1px solid var(--glass-border);background:'+(on?'#f7b2c4':'var(--glass-card)')+';color:'+(on?'#fff':'#9a8f96')+';font-size:12px;font-weight:600;cursor:pointer;">'+it[1]+'</button>';
+        }).join('')
+      + '</div>'
+      + '<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#7c7078;cursor:pointer;">'
+      + '<input type="checkbox" id="ps-f-trans" '+(p.showTrans!==false?'checked':'')+' style="accent-color:#e88aa5;width:16px;height:16px;"> <span>开启外语中文翻译（在气泡下方显示中文译文）</span></label></div>'
       + '<div><div style="font-size:11.5px;font-weight:600;color:#9a8f96;margin-bottom:5px;">关系位置</div>'
       + '<div style="font-size:11px;color:#b3a8ae;line-height:1.4;margin-bottom:7px;">年上偏温柔稳重，年下偏活泼开朗。会改变 TA 接住你情绪的方式</div>'
       + '<div style="display:flex;gap:6px;">'
@@ -8655,6 +8708,14 @@ function escapeHtml(str) {
       + (isNew ? '' : '<button id="ps-del" style="margin-top:10px;width:100%;border:none;border-radius:14px;padding:12px;font-size:13.5px;font-weight:600;color:#c4635c;background:rgba(196,99,92,.08);cursor:pointer;">删除这个人</button>')
       + '<button onclick="renderPersonaList()" style="margin-top:10px;width:100%;border:none;background:none;color:#9a8f96;font-size:12.5px;cursor:pointer;padding:6px;">返回列表</button>';
 
+    Array.prototype.forEach.call(body.querySelectorAll('.ps-lang-btn'), function(b){
+      b.onclick = function(){
+        Array.prototype.forEach.call(body.querySelectorAll('.ps-lang-btn'), function(x){
+          x.style.background = 'var(--glass-card)'; x.style.color = '#9a8f96'; x.classList.remove('ps-on');
+        });
+        b.style.background = '#f7b2c4'; b.style.color = '#fff'; b.classList.add('ps-on');
+      };
+    });
     Array.prototype.forEach.call(body.querySelectorAll('.ps-rel-btn'), function(b){
       b.onclick = function(){
         Array.prototype.forEach.call(body.querySelectorAll('.ps-rel-btn'), function(x){
@@ -8682,6 +8743,10 @@ function escapeHtml(str) {
       p.pokeSuffix = document.getElementById('ps-f-poke').value.trim();
       var relBtn = body.querySelector('.ps-rel-btn.ps-on');
       p.relation = relBtn ? relBtn.dataset.rel : '';
+      var langBtn = body.querySelector('.ps-lang-btn.ps-on');
+      p.replyLang = langBtn ? langBtn.dataset.lang : '';
+      var transChk = document.getElementById('ps-f-trans');
+      p.showTrans = transChk ? !!transChk.checked : true;
       p.avatar = av;
       delete p.seeded;
       var cur = psGetList();
