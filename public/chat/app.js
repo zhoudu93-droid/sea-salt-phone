@@ -4622,15 +4622,40 @@ function commentMoment(id) {
         m.comments = m.comments || [];
         m.comments.push({ by: S.account.nickname, text: t });
         saveMoments(); closeSheet(); renderTab('moments');
+        // TA（发这条的人不是你时）看到评论会回一句
+        if (m.author !== 'me') taCommentReply(m, t);
       };
     }
   });
 }
 
+/* 评论后 TA 自动回一句（挂在评论区，不出聊天流） */
+async function taCommentReply(m, userText) {
+  const p = S.personas.find(x => x.id === m.author);
+  if (!p) return;
+  const cfg = apiSlots();
+  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  if (!api) return;
+  const curM = getCurrentMask();
+  const userName = (curM && curM.name) || S.account.nickname || '你';
+  try {
+    const txt = await streamChat(api, [
+      { role: 'system', content: `你是${p.name}。${p.prompt || ''}
+你在朋友圈发了一条：「${m.text || '[图片]'}」。${userName} 评论了：「${userText}」。
+请以${p.name}的身份回一条评论。1句话，口语，贴合人设和当下情绪。不要emoji堆砌，不要括号旁白。只输出评论本身。` },
+      { role: 'user', content: userText }
+    ], 0.9, null);
+    const clean = txt.trim().split('\n').filter(Boolean).join(' ').slice(0, 80);
+    if (!clean) return;
+    m = S.moments.find(x => x.id === m.id) || m;
+    m.comments = m.comments || [];
+    m.comments.push({ by: p.remark || p.name, text: clean });
+    saveMoments(); renderTab('moments');
+  } catch (e) {}
+}
+
 function composeMoment() {
   let imgs = [];
-  const per = S.personas.map(p => `<div class="sheet-item" data-as="${p.id}">
-      ${avatarHtml(displayOf(p), 'sm')}<span style="flex:1">以「${esc(displayOf(p).name)}」的身份发一条</span></div>`).join('');
   openSheet({
     title: '发朋友圈',
     body: `
@@ -4638,7 +4663,6 @@ function composeMoment() {
       <div id="mc-imgs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px"></div>
       <input type="file" id="mc-file" accept="image/*" multiple hidden>
       <button class="btn-ghost" id="mc-add" style="margin-top:0">＋ 添加图片</button>
-      ${per ? `<div class="sec-title" style="padding-left:0">让谁说</div>${per}` : ''}
     `,
     footer: `<div style="padding:10px 20px 4px"><button class="btn-main" id="mc-go">发布</button></div>`,
     after() {
@@ -4663,34 +4687,8 @@ function composeMoment() {
         S.moments.push({ id: uid(), author: 'me', text: t, images: imgs, likes: [], comments: [], time: Date.now() });
         saveMoments(); closeSheet(); renderTab('moments'); toast('发出去了');
       };
-      $$('#sheet [data-as]').forEach(el => {
-        el.onclick = () => { closeSheet(); personaMoment(el.dataset.as); };
-      });
     }
   });
-}
-
-async function personaMoment(pid) {
-  const p = S.personas.find(x => x.id === pid);
-  if (!p) return;
-  const cfg = apiSlots();
-  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
-  if (!api) { toast('请先在小手机桌面设置好大模型 API'); return; }
-  toast('他在想…');
-  const sys = `你是${p.name}。${p.prompt || ''}
-现在你要发一条朋友圈。内容是你此刻真实的生活片段：可能是一件小事、一个念头、看到的东西。
-要求：1 到 2 句话，口语，可以有情绪。不要写成文章，不要用括号旁白，不要书名号引号破折号，不要 emoji 堆砌。只输出正文本身。`;
-  try {
-    const txt = await streamChat(api,
-      [{ role: 'system', content: sys }, { role: 'user', content: '发一条朋友圈。' }], 0.95, null);
-    const clean = txt.trim().split('\n').filter(Boolean).join(' ');
-    if (!clean) throw new Error('空');
-    S.moments.push({ id: uid(), author: pid, text: clean, images: [], likes: [], comments: [], time: Date.now() });
-    saveMoments(); renderTab('moments');
-    toast('他更新了朋友圈 ♡');
-  } catch (e) {
-    toast('没发出来：' + e.message.slice(0, 40));
-  }
 }
 
 /* ================================================================
