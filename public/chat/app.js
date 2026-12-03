@@ -4546,6 +4546,36 @@ function renderMoments(host) {
   };
 
   if ($('#mo-first')) $('#mo-first').onclick = composeMoment;
+  // 长按朋友圈卡片 → 删除（自己发的和TA发的都可删）
+  host.querySelectorAll('.mo[data-mid]').forEach(card => {
+    let pressTimer = null;
+    const showDel = (x, y) => {
+      const mid = card.dataset.mid;
+      const old = document.getElementById('mo-del-pop'); if (old) old.remove();
+      const pop = document.createElement('div');
+      pop.id = 'mo-del-pop';
+      pop.style.cssText = 'position:fixed;z-index:99999;background:rgba(30,34,44,.94);color:#fff;border-radius:12px;padding:9px 18px;font-size:13.5px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.25);cursor:pointer;backdrop-filter:blur(10px);';
+      pop.textContent = '删除这条朋友圈';
+      pop.style.left = Math.min(window.innerWidth - 160, Math.max(16, x - 70)) + 'px';
+      pop.style.top = Math.max(70, y - 46) + 'px';
+      pop.onclick = () => {
+        pop.remove();
+        const m = S.moments.find(x => x.id === mid);
+        S.moments = S.moments.filter(x => x.id !== mid);
+        saveMoments(); renderTab('moments');
+        toast('已删除');
+      };
+      document.body.appendChild(pop);
+      setTimeout(() => document.addEventListener('click', function cl(){ pop.remove(); document.removeEventListener('click', cl); }), 50);
+    };
+    card.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      pressTimer = setTimeout(() => showDel(t.clientX, t.clientY), 480);
+    }, { passive: true });
+    card.addEventListener('touchend', () => clearTimeout(pressTimer));
+    card.addEventListener('touchmove', () => clearTimeout(pressTimer));
+    card.addEventListener('contextmenu', (e) => { e.preventDefault(); showDel(e.clientX, e.clientY); });
+  });
   host.querySelectorAll('.mo-act[data-act]').forEach(el => {
     el.onclick = () => {
       const id = el.dataset.mid;
@@ -4586,7 +4616,7 @@ function momentHtml(m) {
   const cmts = (m.comments || []).length
     ? `<div class="mo-cmts">${m.comments.map(c => `<div class="mo-cmt"><b>${esc(c.by)}</b>：${esc(c.text)}</div>`).join('')}</div>`
     : '';
-  return `<div class="mo">
+  return `<div class="mo" data-mid="${m.id}" title="长按删除">
     ${avatarHtml(a)}
     <div class="mo-main">
       <div class="mo-name">${esc(a.name)}</div>
