@@ -6183,6 +6183,10 @@ function openOfflineMode(p) {
       renderOfflineLog(p);
       applyOfflineUi(p);
       const send = () => {
+        if (window.__ofGenActive) {
+          if (window.__ofAbort) { try { window.__ofAbort.abort(); } catch (e) {} }
+          return;
+        }
         const inp = $('#of-input');
         const t = inp.value.trim();
         if (!t) return;
@@ -6439,6 +6443,7 @@ function renderOfflineLog(p) {
   const st = offlineStateOf(p);
   const log = $('#of-log');
   if (!log) return;
+  log.classList.toggle('of-selecting', !!ofSelectMode);
   const ui = offlineUiOf(p);
   const meName = (getCurrentMask() && getCurrentMask().name) || (S.account && S.account.nickname) || '你';
   const taName = p.name; // 线下用真名，备注仅线上生效
@@ -6525,10 +6530,21 @@ function renderOfflineLog(p) {
   log.scrollTop = log.scrollHeight;
 }
 
+/* —— 线下发送键状态：生成中变暂停键 —— */
+function setOfSendBtn(gen) {
+  const b = document.getElementById('of-send');
+  if (!b) return;
+  b.innerHTML = gen
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" style="width:19px;height:19px"><path d="M9 5v14M15 5v14"/></svg>'
+    : '<svg viewBox="0 0 24 24"><use href="#i-send"></use></svg>';
+  b.title = gen ? '暂停' : '发送';
+}
+
 /* —— 一轮文游：你的行动 → AI 叙述世界与 TA 的反应 —— */
 async function offlineTurn(p, userAction) {
   const st = offlineStateOf(p);
-  st.log.push({ role: 'user', text: userAction, oid: uid(), time: Date.now() });
+  const myOid = uid();
+  st.log.push({ role: 'user', text: userAction, oid: myOid, time: Date.now() });
   savePersonas(); persist(); // 立即落盘：退后台/杀进程也不丢记录
   renderOfflineLog(p);
 
@@ -6607,16 +6623,36 @@ ${mindRule}
 - 发送前数一下：正文不到 ${outLen} 字就继续写，写到够为止，不要用总结、留白、省略号提前结束。`;
 
   let text = '';
+  let aborted = false;
+  window.__ofAbort = ('AbortController' in window) ? new AbortController() : null;
+  window.__ofGenActive = true;
+  setOfSendBtn(true);
   for (const api of order) {
+    if (aborted) break;
     try {
       text = await streamChat(api, [
         { role: 'system', content: sys },
         { role: 'user', content: history + `\n\n${userName} 的行动/台词：${userAction}` }
-      ], 0.9, null);
+      ], 0.9, null, window.__ofAbort ? window.__ofAbort.signal : null);
       break;
-    } catch (e) { text = ''; }
+    } catch (e) {
+      if (e && (e.name === 'AbortError' || /abort/i.test(e.message || ''))) { aborted = true; break; }
+      text = '';
+    }
   }
   if (typing.parentNode) typing.remove();
+  window.__ofGenActive = false; window.__ofAbort = null;
+  setOfSendBtn(false);
+  if (aborted) {
+    // 暂停 = 这轮当没发生过：撤掉刚推入的行动，正文放回输入框
+    const lastIdx = st.log.length - 1;
+    if (lastIdx >= 0 && st.log[lastIdx].oid === myOid) st.log.splice(lastIdx, 1);
+    savePersonas(); persist();
+    renderOfflineLog(p);
+    const inp = document.getElementById('of-input');
+    if (inp) inp.value = userAction;
+    return;
+  }
   if (!text) text = '（风停了一瞬，好像有什么没接上……再试一次？）';
   st.log.push({ role: 'ai', text, oid: uid(), time: Date.now() });
   savePersonas(); persist(); // 立即落盘
