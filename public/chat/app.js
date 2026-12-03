@@ -3109,6 +3109,8 @@ function triggerPoke(p, target = 'them') {
 }
 
 function msgHtml(m, p, isMe, opts = {}) {
+  // 幽灵空文本气泡兜底隐藏（不留空黑点）
+  if ((!m.type || m.type === 'text') && !(m.text || '').trim() && !m.recalled) return '';
   // 兼容过滤：旧版本存储的心声消息不再渲染
   if (m.type === 'whisper') return '';
 
@@ -3227,7 +3229,7 @@ function msgHtml(m, p, isMe, opts = {}) {
       <div class="vt-inline" data-vt-close="${m.id}" role="button">
         <span class="vt-tag">转文字</span>
         <span class="vt-txt">${esc(vtText)}</span>
-      </div>` : ''}`;
+      </div>` : ''}${m.zh && p.showTrans !== false ? `<div class="msg-trans-line">${esc(m.zh)}</div>` : ''}`;
   } else if (m.type === 'transfer') {
     // 转账卡片状态根据人设回复判定：pending（待处理/已发起）、accepted（已收款）、refunded（已退回）
     let trTitle = '';
@@ -4011,7 +4013,7 @@ function buildMessages(p, useVision = false) {
     const langDesc = langMap[p.replyLang] || p.replyLang;
     const needTrans = (p.showTrans !== false);
     msgs[0].content += `\n\n【特别规则：回复语言】\n- 你现在必须用**${langDesc}**和对方发消息（即使对方发中文过来，你也要用${langDesc}自然回复，保持你的人设、断句和气泡习惯）。`
-      + (needTrans ? `\n- **每一条气泡后面紧跟中文翻译**：用 ||zh|| 分隔原文和中文翻译，格式严格为：「原文 ||zh|| 中文翻译」（例如：「今日外めっちゃ寒ない?? ||zh|| 今天外面也太冷了吧??」）。除了 ||zh|| 之外不要加多余括号或说明；系统会把中文翻译小字折叠挂在气泡下面。` : '');
+      + (needTrans ? `\n- **每一条气泡后面紧跟中文翻译**（注意：如果是发语音，请把原文和译文都写在括号里面，如 「[语音: 原文 ||zh|| 中文翻译]」；不要把 ||zh|| 单独另起一行）：用 ||zh|| 分隔原文和中文翻译，格式严格为：「原文 ||zh|| 中文翻译」（例如：「今日外めっちゃ寒ない?? ||zh|| 今天外面也太冷了吧??」）。除了 ||zh|| 之外不要加多余括号或说明；系统会把中文翻译小字折叠挂在气泡下面。` : '');
   }
 
   // 人设提示词后（after_persona）注入到系统提示词末尾
@@ -4339,12 +4341,24 @@ async function reply(pid, regenHint) {
       if (newSuffix) { pokeSuffixChanged = newSuffix; }
       l = l.replace(/\[设置拍一拍[:：][^\]]*\]/g, '').trim();
     }
-    // 人设发语音 [语音: 的话] → 语音条消息
+    // 人设发语音 [语音: 的话] → 语音条消息（如果语音括号外同行紧跟 ||zh|| 译文，一并收进语音气泡，避免残留成空气泡）
     const voiceMatch = l.match(/\[语音[:：]\s*([^\]]+)\]/);
     if (voiceMatch) {
-      const vt = voiceMatch[1].trim();
+      let vt = voiceMatch[1].trim();
       l = l.replace(/\[语音[:：][^\]]*\]/g, '').trim();
+      if (/^\|\|zh\|\|/.test(l) && !vt.includes('||zh||')) {
+        vt = vt + ' ' + l;
+        l = '';
+      }
       if (vt) msgItems.push({ type: 'voice', text: vt });
+    }
+    // 防空黑点气泡：模型单独输出一行仅含 ||zh|| 译文（贴在上一条语音或文字上），不单独生成空白黑气泡
+    if (/^\|\|zh\|\|\s*(.*)$/.test(l)) {
+      const extraZh = l.replace(/^\|\|zh\|\|\s*/, '').trim();
+      if (extraZh && msgItems.length && !(msgItems[msgItems.length - 1].text || '').includes('||zh||')) {
+        msgItems[msgItems.length - 1].text = (msgItems[msgItems.length - 1].text || '') + ' ||zh|| ' + extraZh;
+      }
+      l = '';
     }
     if (!l) continue;
     // 过滤任何残留的心声标签（含同行内嵌形式），保住剩余正文
@@ -4535,10 +4549,13 @@ async function reply(pid, regenHint) {
         }
         pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'voice', text: vtxt, zh: vzh, time: Date.now() });
       } else {
-        let btxt = item.text || '', bzh = '';
+        let btxt = (item.text || '').trim(), bzh = '';
         if (btxt.includes('||zh||')) {
           const sp = btxt.split('||zh||'); btxt = sp[0].trim(); bzh = sp.slice(1).join('').trim();
         }
+        // 清理残余空标签/纯分隔符，原文为空时只留译文或跳过，绝不发空白黑点气泡
+        if (!btxt && bzh) { btxt = bzh; bzh = ''; }
+        if (!btxt) return;
         pushMsg(pid, { id: 'm_' + uid(), role: 'them', type: 'text', text: btxt, zh: bzh, time: Date.now() });
       }
       renderThread();
