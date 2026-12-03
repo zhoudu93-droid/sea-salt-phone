@@ -11,12 +11,33 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="海盐白山茶">
-  <meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef6fc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#eef6fc" media="(prefers-color-scheme: dark)">
+  <script>if(/Android/i.test(navigator.userAgent)){document.documentElement.classList.add('is-android');}</script>
   <meta name="apple-mobile-web-app-title" content="海盐白山茶">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <style>
+    /* ================= 安卓专属：去毛玻璃降负载 + 底色补齐 ================= */
+    .is-android * {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .is-android .dock-bar {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border: 1px solid rgba(255, 255, 255, 0.95) !important;
+    }
+    .is-android .theme-chip,
+    .is-android .glass-card,
+    .is-android .ios-nav-bar {
+      background: rgba(255, 255, 255, 0.92) !important;
+    }
+    .is-android .tide-ambient { animation: none !important; }
+    .is-android .breathe-layer { animation: none !important; opacity: 0.4 !important; }
+    .is-android .paper-grain { display: none !important; }
+    .is-android .petal { display: none !important; }
+    .is-android .cat-breathe, .is-android [style*="catBreathe"] { animation: none !important; }
+
     /* ================= 主题色彩变量体系 ================= */
     :root {
       /* 1. 默认：海盐与月白 */
