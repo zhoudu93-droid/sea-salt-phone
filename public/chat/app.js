@@ -2645,7 +2645,7 @@ function bindChatEvents(body, p) {
     vt.onclick = (e) => {
       e.stopPropagation();
       window._vtOpenId = null;
-      renderThread();
+      renderThread(false);
     };
   });
   body.querySelectorAll('[data-voice-mid]').forEach(vb => {
@@ -2925,7 +2925,7 @@ function openMsgActionMenu(e, mid, p) {
       // 语音转文字：在语音条下方展开/收起连体白框（不再弹悬浮卡）
       try { closeMsgActionMenu(); } catch (e) {}
       window._vtOpenId = (window._vtOpenId === m.id) ? null : m.id;
-      renderThread();
+      renderThread(false);
     } else if (act === 'quote') {
       setQuoteMsg(m, p);
     } else if (act === 'select') {
