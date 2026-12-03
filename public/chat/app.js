@@ -4357,7 +4357,7 @@ function renderDiscover(host) {
         <div class="discover-item" id="disc-go-moments">
           <div class="discover-info">
             <div class="discover-title">朋友圈</div>
-            ${latestMo ? `<div class="discover-desc">${esc(latestAuthor ? latestAuthor.name : '有人')}：${esc((latestMo.text || '[图片]').slice(0, 18))}</div>` : ''}
+            ${latestMo ? `<div class="discover-desc">看看 TA 们的生活</div>` : ''}
           </div>
           ${latestMo && latestAuthor && latestAuthor.avatar ? `
             <img src="${latestAuthor.avatar}" style="width:26px;height:26px;border-radius:6px;object-fit:cover;margin-right:2px;">
@@ -4673,24 +4673,28 @@ async function taCommentReply(m, userText) {
   if (!api) return;
   const curM = getCurrentMask();
   const userName = (curM && curM.name) || S.account.nickname || '你';
-  try {
-    const txt = await streamChat(api, [
-      { role: 'system', content: `你是${p.name}。${p.prompt || ''}
-你在朋友圈发了一条：「${m.text || '[图片]'}」。${userName} 评论了：「${userText}」。
-请以${p.name}的身份回一条评论。1句话，口语，贴合人设和当下情绪。不要emoji堆砌，不要括号旁白。只输出评论本身。` },
-      { role: 'user', content: userText }
-    ], 0.9, null);
-    const clean = txt.trim().split('\n').filter(Boolean).join(' ').slice(0, 80);
-    if (!clean) return;
-    m = S.moments.find(x => x.id === m.id) || m;
-    m.comments = m.comments || [];
-    m.comments.push({ by: p.remark || p.name, text: clean });
-    saveMoments(); renderTab('moments');
-  } catch (e) {}
+  const sys = `你是${p.name}。${p.prompt || ''}
+你在朋友圈发了一条：「${m.text || '[图片]'}」。${userName} 在下面评论了：「${userText}」。
+你必须以${p.name}的身份回复这条评论。要求：1句话、口语、贴合人设与情绪、像微信朋友圈评论区那样自然。禁止输出空内容、句号、单字。只输出评论本身。`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const txt = await streamChat(api,
+        [{ role: 'system', content: sys }, { role: 'user', content: attempt === 0 ? userText : '（刚才没有输出有效内容，现在必须直接输出一句回复评论的话）' }], 0.9, null);
+      const clean = txt.trim().split('\n').filter(Boolean).join(' ').slice(0, 80);
+      if (!clean || !/[\u4e00-\u9fa5a-zA-Z]/.test(clean)) continue;
+      const cur = S.moments.find(x => x.id === m.id) || m;
+      cur.comments = cur.comments || [];
+      cur.comments.push({ by: p.remark || p.name, text: clean });
+      saveMoments(); renderTab('moments');
+      return;
+    } catch (e) {}
+  }
 }
 
 function composeMoment() {
   let imgs = [];
+  const per = S.personas.map(p => `<div class="sheet-item" data-as="${p.id}">
+      ${avatarHtml(displayOf(p), 'sm')}<span style="flex:1">让「${esc(displayOf(p).name)}」发一条</span></div>`).join('');
   openSheet({
     title: '发朋友圈',
     body: `
@@ -4698,6 +4702,7 @@ function composeMoment() {
       <div id="mc-imgs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px"></div>
       <input type="file" id="mc-file" accept="image/*" multiple hidden>
       <button class="btn-ghost" id="mc-add" style="margin-top:0">＋ 添加图片</button>
+      ${per ? `<div class="sec-title" style="padding-left:0">让谁发</div>${per}` : ''}
     `,
     footer: `<div style="padding:10px 20px 4px"><button class="btn-main" id="mc-go">发布</button></div>`,
     after() {
@@ -4722,8 +4727,38 @@ function composeMoment() {
         S.moments.push({ id: uid(), author: 'me', text: t, images: imgs, likes: [], comments: [], time: Date.now() });
         saveMoments(); closeSheet(); renderTab('moments'); toast('发出去了');
       };
+      $$('#sheet [data-as]').forEach(el => {
+        el.onclick = () => { closeSheet(); personaMoment(el.dataset.as); };
+      });
     }
   });
+}
+
+async function personaMoment(pid) {
+  const p = S.personas.find(x => x.id === pid);
+  if (!p) return;
+  const cfg = apiSlots();
+  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  if (!api) { toast('请先在小手机桌面设置好大模型 API'); return; }
+  toast('他在想…');
+  const curM = getCurrentMask();
+  const userName = (curM && curM.name) || S.account.nickname || '你';
+  const recent = (S.chats[pid] || []).filter(m => m.text).slice(-10)
+    .map(m => `${m.role === 'me' ? userName : p.name}：${m.text}`).join('\n');
+  const sys = `你是${p.name}。${p.prompt || ''}
+现在你要发一条朋友圈。内容必须是你此刻真实的生活片段或念头，和你最近与${userName}的聊天氛围相关。
+要求：1到2句完整的话（不能只是一个标点或一个字），口语，可以有情绪。不要括号旁白，不要书名号引号破折号，不要emoji堆砌。只输出正文本身。`;
+  try {
+    const txt = await streamChat(api,
+      [{ role: 'system', content: sys }, { role: 'user', content: recent ? `最近聊天：\n${recent}\n\n发一条朋友圈。` : '发一条朋友圈。' }], 0.95, null);
+    const clean = txt.trim().split('\n').filter(Boolean).join(' ').trim();
+    if (!clean || /^[。，,,.\s]+$/.test(clean)) throw new Error('内容太短');
+    S.moments.push({ id: uid(), author: pid, text: clean, images: [], likes: [], comments: [], time: Date.now() });
+    saveMoments(); renderTab('moments');
+    toast('他更新了朋友圈 ♡');
+  } catch (e) {
+    toast('没发出来：' + e.message.slice(0, 40));
+  }
 }
 
 /* ================================================================
