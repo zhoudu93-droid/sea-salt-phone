@@ -886,7 +886,7 @@ function headerAction(tab) {
   } else if (tab === 'discover') {
     promptAddMiniApp();
   } else if (tab === 'moments') {
-    composeMoment();
+    openComposerPage();
   } else {
     openSheet({
       title: '设置',
@@ -4357,7 +4357,7 @@ function renderDiscover(host) {
         <div class="discover-item" id="disc-go-moments">
           <div class="discover-info">
             <div class="discover-title">朋友圈</div>
-            ${latestMo ? `<div class="discover-desc">看看 TA 们的生活</div>` : ''}
+            ${latestMo ? `<div class="discover-desc">${esc(latestAuthor ? latestAuthor.name : '有人')}：${esc((latestMo.text || '[图片]').slice(0, 18))}</div>` : ''}
           </div>
           ${latestMo && latestAuthor && latestAuthor.avatar ? `
             <img src="${latestAuthor.avatar}" style="width:26px;height:26px;border-radius:6px;object-fit:cover;margin-right:2px;">
@@ -4545,7 +4545,29 @@ function renderMoments(host) {
     r.readAsDataURL(f);
   };
 
-  if ($('#mo-first')) $('#mo-first').onclick = composeMoment;
+  if ($('#mo-first')) $('#mo-first').onclick = openComposerPage;
+  // 显式删除键（自己发的）
+  host.querySelectorAll('.mo-del').forEach(el => {
+    el.onclick = (e) => {
+      e.stopPropagation();
+      const mid = el.dataset.del;
+      const old = document.getElementById('mo-del-pop'); if (old) old.remove();
+      const pop = document.createElement('div');
+      pop.id = 'mo-del-pop';
+      pop.style.cssText = 'position:fixed;z-index:99999;background:rgba(30,34,44,.94);color:#fff;border-radius:12px;padding:9px 18px;font-size:13.5px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.25);cursor:pointer;backdrop-filter:blur(10px);';
+      pop.textContent = '删除这条朋友圈';
+      const r = el.getBoundingClientRect();
+      pop.style.left = Math.min(window.innerWidth - 165, Math.max(16, r.left - 70)) + 'px';
+      pop.style.top = Math.max(70, r.bottom + 8) + 'px';
+      pop.onclick = () => {
+        pop.remove();
+        S.moments = S.moments.filter(x => x.id !== mid);
+        saveMoments(); renderTab('moments'); toast('已删除');
+      };
+      document.body.appendChild(pop);
+      setTimeout(() => document.addEventListener('click', function cl(){ pop.remove(); document.removeEventListener('click', cl); }), 50);
+    };
+  });
   // 长按朋友圈卡片 → 删除（自己发的和TA发的都可删）
   host.querySelectorAll('.mo[data-mid]').forEach(card => {
     let pressTimer = null;
@@ -4619,7 +4641,7 @@ function momentHtml(m) {
   return `<div class="mo" data-mid="${m.id}" title="长按删除">
     ${avatarHtml(a)}
     <div class="mo-main">
-      <div class="mo-name">${esc(a.name)}</div>
+      <div class="mo-name">${esc(a.name)}${m.author === 'me' ? '<span class="mo-del" data-del="' + m.id + '" title="删除">×</span>' : ''}</div>
       ${m.text ? `<div class="mo-text">${esc(m.text)}</div>` : ''}
       ${imgsHtml}
       <div class="mo-bar">
@@ -4691,29 +4713,40 @@ async function taCommentReply(m, userText) {
   }
 }
 
-function composeMoment() {
+function openComposerPage() {
   let imgs = [];
-  const per = S.personas.map(p => `<div class="sheet-item" data-as="${p.id}">
-      ${avatarHtml(displayOf(p), 'sm')}<span style="flex:1">让「${esc(displayOf(p).name)}」发一条</span></div>`).join('');
-  openSheet({
+  const perPick = S.personas.map(p => `<label style="display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(0,0,0,.05)">
+      <input type="checkbox" class="cmx-ck" value="${p.id}" style="width:18px;height:18px;accent-color:#e8a8be;flex:none">
+      <span style="width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none">${displayOf(p).avatar ? `<img src="${displayOf(p).avatar}" style="width:100%;height:100%;object-fit:cover">` : ''}</span>
+      <span style="flex:1;font-size:14.5px">${esc(displayOf(p).name)}</span>
+    </label>`).join('');
+  const perSay = S.personas.map(p => `<div class="cmx-say" data-as="${p.id}" style="display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(0,0,0,.05)">
+      <span style="width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none">${displayOf(p).avatar ? `<img src="${displayOf(p).avatar}" style="width:100%;height:100%;object-fit:cover">` : ''}</span>
+      <span style="flex:1;font-size:14.5px">让「${esc(displayOf(p).name)}」发一条</span>
+      <span style="color:#c9c9cf">›</span>
+    </div>`).join('');
+  openSubpage({
     title: '发朋友圈',
-    body: `
-      <div class="field"><textarea class="field-input" id="mc-t" placeholder="此刻在想什么"></textarea></div>
-      <div id="mc-imgs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px"></div>
-      <input type="file" id="mc-file" accept="image/*" multiple hidden>
-      <button class="btn-ghost" id="mc-add" style="margin-top:0">＋ 添加图片</button>
-      ${per ? `<div class="sec-title" style="padding-left:0">让谁发</div>${per}` : ''}
+    rightBtn: `<button class="hdr-btn" id="cmx-pub" style="color:#e8a8be;font-weight:700;font-size:15px;letter-spacing:1px">发布</button>`,
+    bodyHtml: `
+      <div style="padding:14px 16px 4px">
+        <textarea id="cmx-t" placeholder="此刻在想什么" style="width:100%;min-height:110px;border:none;outline:none;resize:none;font-size:16px;line-height:1.7;background:transparent;color:inherit;font-family:inherit"></textarea>
+        <div id="cmx-imgs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0 4px"></div>
+        <input type="file" id="cmx-file" accept="image/*" multiple hidden>
+        <button id="cmx-add" style="width:74px;height:74px;border:1.5px dashed #d8d8de;border-radius:10px;background:transparent;font-size:30px;color:#c5c5cc;line-height:1">＋</button>
+      </div>
+      ${perSay ? `<div style="padding:18px 16px 0"><div style="font-size:12.5px;color:#9a9aa2;margin-bottom:2px">让谁发</div>${perSay}</div>` : ''}
+      ${perPick ? `<div style="padding:18px 16px 30px"><div style="font-size:12.5px;color:#9a9aa2;margin-bottom:2px">谁可以评论（勾选的人设发布后会自动来评论）</div>${perPick}</div>` : ''}
     `,
-    footer: `<div style="padding:10px 20px 4px"><button class="btn-main" id="mc-go">发布</button></div>`,
-    after() {
+    onMount() {
       const draw = () => {
-        $('#mc-imgs').innerHTML = imgs.map((u, i) =>
+        $('#cmx-imgs').innerHTML = imgs.map((u, i) =>
           `<div style="position:relative"><img src="${u}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px">
            <div data-rm="${i}" style="position:absolute;top:-5px;right:-5px;width:19px;height:19px;border-radius:50%;background:rgba(40,48,60,.82);color:#fff;font-size:12px;line-height:19px;text-align:center">×</div></div>`).join('');
-        $$('#mc-imgs [data-rm]').forEach(el => el.onclick = () => { imgs.splice(+el.dataset.rm, 1); draw(); });
+        document.querySelectorAll('#cmx-imgs [data-rm]').forEach(el => el.onclick = () => { imgs.splice(+el.dataset.rm, 1); draw(); });
       };
-      $('#mc-add').onclick = () => $('#mc-file').click();
-      $('#mc-file').onchange = e => {
+      $('#cmx-add').onclick = () => $('#cmx-file').click();
+      $('#cmx-file').onchange = e => {
         Array.from(e.target.files).slice(0, 9 - imgs.length).forEach(f => {
           const r = new FileReader();
           r.onload = () => { imgs.push(r.result); draw(); };
@@ -4721,17 +4754,50 @@ function composeMoment() {
         });
         e.target.value = '';
       };
-      $('#mc-go').onclick = () => {
-        const t = $('#mc-t').value.trim();
-        if (!t && !imgs.length) { toast('写点什么吧'); return; }
-        S.moments.push({ id: uid(), author: 'me', text: t, images: imgs, likes: [], comments: [], time: Date.now() });
-        saveMoments(); closeSheet(); renderTab('moments'); toast('发出去了');
-      };
-      $$('#sheet [data-as]').forEach(el => {
-        el.onclick = () => { closeSheet(); personaMoment(el.dataset.as); };
+      document.querySelectorAll('.cmx-say').forEach(el => {
+        el.onclick = () => { closeSubpage(); personaMoment(el.dataset.as); };
       });
+      $('#cmx-pub').onclick = () => {
+        const t = $('#cmx-t').value.trim();
+        if (!t && !imgs.length) { toast('写点什么吧'); return; }
+        const audience = Array.from(document.querySelectorAll('.cmx-ck:checked')).map(el => el.value);
+        const m = { id: uid(), author: 'me', text: t, images: imgs.slice(), likes: [], comments: [], audience, time: Date.now() };
+        S.moments.push(m);
+        saveMoments(); closeSubpage(); renderTab('moments'); toast('发出去了');
+        if (audience.length) taAutoComments(m, audience);
+      };
     }
   });
+}
+
+async function taAutoComments(m, pids) {
+  const cfg = apiSlots();
+  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  if (!api) return;
+  const curM = getCurrentMask();
+  const userName = (curM && curM.name) || S.account.nickname || '你';
+  for (let i = 0; i < pids.length; i++) {
+    const p = S.personas.find(x => x.id === pids[i]);
+    if (!p) continue;
+    if (i > 0) await new Promise(r => setTimeout(r, 900));
+    const sys = `你是${p.name}。${p.prompt || ''}
+你的朋友${userName}刚发了一条朋友圈：「${m.text || '[图片]'}」。
+你以${p.name}的身份在这条朋友圈下面写一条评论。要求：1句话、口语、符合你的人设和你们的关系，像微信朋友圈评论区那样自然。禁止输出空内容、句号、单字。只输出评论本身。`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const txt = await streamChat(api,
+          [{ role: 'system', content: sys }, { role: 'user', content: attempt === 0 ? '评论这条朋友圈。' : '（刚才没有有效输出，现在必须直接输出一句评论）' }], 0.9, null);
+        const clean = txt.trim().split('\n').filter(Boolean).join(' ').slice(0, 80);
+        if (!clean || !/[\u4e00-\u9fa5a-zA-Z]/.test(clean)) continue;
+        const cur = S.moments.find(x => x.id === m.id);
+        if (!cur) return;
+        cur.comments = cur.comments || [];
+        cur.comments.push({ by: p.remark || p.name, text: clean });
+        saveMoments(); if (S.tab === 'moments') renderTab('moments');
+        break;
+      } catch (e) {}
+    }
+  }
 }
 
 async function personaMoment(pid) {
