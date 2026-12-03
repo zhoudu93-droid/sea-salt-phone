@@ -4357,7 +4357,7 @@ function renderDiscover(host) {
         <div class="discover-item" id="disc-go-moments">
           <div class="discover-info">
             <div class="discover-title">朋友圈</div>
-            ${latestMo ? `<div class="discover-desc">${esc(latestAuthor ? latestAuthor.name : '有人')}：${esc((latestMo.text || '[图片]').slice(0, 18))}</div>` : ''}
+
           </div>
           ${latestMo && latestAuthor && latestAuthor.avatar ? `
             <img src="${latestAuthor.avatar}" style="width:26px;height:26px;border-radius:6px;object-fit:cover;margin-right:2px;">
