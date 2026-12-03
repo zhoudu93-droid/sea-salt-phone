@@ -3956,7 +3956,7 @@
         <input type="file" id="wb-import-file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onchange="importWorldBookDoc(event)">
       </div>
 
-      <div class="ios-settings-scroll" id="wb-sub-entries-container" style="padding: 16px;">
+      <div class="ios-settings-scroll" id="wb-sub-entries-container" style="padding: 16px; overflow-x: hidden; width: 100%; max-width: 100%; box-sizing: border-box;">
         <!-- 动态渲染你亲手写的条目 -->
       </div>
     </div>
@@ -3986,7 +3986,7 @@
             <button type="button" onclick="document.getElementById('wb-ed-import-file').click()" style="border:1px solid rgba(58,110,165,0.28);background:rgba(58,110,165,0.08);color:#3a6ea5;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;cursor:pointer;">导入 TXT / Word</button>
             <input type="file" id="wb-ed-import-file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onchange="importWbEditorDoc(event)">
           </div>
-          <textarea id="wb-ed-content" placeholder="写下具体的设定、故事、禁忌或性格细节……" style="width: 100%; height: 44vh; min-height: 240px; border: none; outline: none; resize: none; font-size: 14.5px; line-height: 1.7; color: #1c1c1e; background: transparent; box-sizing: border-box;"></textarea>
+          <textarea id="wb-ed-content" placeholder="写下具体的设定、故事、禁忌或性格细节……" style="width: 100%; height: 44vh; min-height: 240px; border: none; outline: none; resize: none; font-size: 14.5px; line-height: 1.7; color: #1c1c1e; background: transparent; box-sizing: border-box; overflow-wrap: break-word; word-break: break-word;"></textarea>
         </div>
 
         <!-- 触发关键词 -->
@@ -7012,20 +7012,22 @@ function escapeHtml(str) {
       const isDepth = (pos === 'depth_system' || pos === 'depth_user');
       const posText = posName[pos] || '人设后';
       const isOff = (e.enabled === false);
+      const preview = (e.content || '').replace(/\s+/g, ' ').trim();
+      const shortPrev = preview.length > 36 ? preview.slice(0, 36) + '…' : preview;
       return `
-      <div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); position: relative; ${isOff ? 'opacity:0.55;' : ''}">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-          <div style="font-size: 15.5px; font-weight: 700; color: #1c1c1e;">${_acxEsc(e.title)}</div>
-          <div style="display: flex; gap: 10px;">
-            <span style="font-size: 12px; color: var(--accent-color); cursor: pointer;" onclick="editWorldBookEntry(${idx})">编辑</span>
-            <span style="font-size: 12px; color: #ff3b30; cursor: pointer;" onclick="deleteWorldBookEntry(${idx})">删除</span>
+      <div style="background: #ffffff; border-radius: 14px; padding: 14px 16px; margin-bottom: 11px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); position: relative; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; ${isOff ? 'opacity:0.55;' : ''}">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; min-width: 0;">
+          <div style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: #1c1c1e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${_acxEsc(e.title)}</div>
+          <div style="display: flex; gap: 12px; flex-shrink: 0;">
+            <span style="font-size: 12.5px; color: var(--accent-color); cursor: pointer;" onclick="editWorldBookEntry(${idx})">编辑</span>
+            <span style="font-size: 12.5px; color: #ff3b30; cursor: pointer;" onclick="deleteWorldBookEntry(${idx})">删除</span>
           </div>
         </div>
-        <div style="font-size: 13px; color: #3c3c43; line-height: 1.55; white-space: pre-wrap;">${_acxEsc(e.content)}</div>
-        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
+        <div style="font-size: 12.5px; color: #6e6e73; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${_acxEsc(shortPrev)}</div>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; overflow: hidden;">
           ${isOff ? '<span class="wb-meta-tag off">已停用</span>' : ''}
           <span class="wb-meta-tag">${posText}${isDepth ? ' @' + depth : ''}</span>
-          ${e.keyword ? `<span style="font-size: 11px; color: #8e8e93;">触发词：${_acxEsc(e.keyword)}</span>` : '<span style="font-size: 11px; color: #8e8e93;">常驻生效</span>'}
+          ${e.keyword ? `<span style="font-size: 11px; color: #8e8e93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">触发词：${_acxEsc(e.keyword)}</span>` : '<span style="font-size: 11px; color: #8e8e93;">常驻生效</span>'}
         </div>
       </div>`;
     }).join('');
