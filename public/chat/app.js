@@ -2446,7 +2446,11 @@ function openChat(pid) {
   const drawer = $('#cp-drawer');
   const vv = window.visualViewport;
   if (vv && inputBar) {
+    let vvTimer = null;
     const onVV = () => {
+      // 安卓适配：安卓键盘动画会连续触发 resize，防抖避免输入栏抖动
+      if (vvTimer) clearTimeout(vvTimer);
+      vvTimer = setTimeout(() => {
       const overlap = Math.max(0, innerHeight - vv.height - vv.offsetTop);
       if (overlap > 60) {
         // 键盘弹出：输入栏钉到键盘上沿
@@ -2474,9 +2478,16 @@ function openChat(pid) {
         if (quoteBox) { quoteBox.style.position = ''; quoteBox.style.bottom = ''; quoteBox.style.zIndex = ''; }
         if (drawer) { drawer.style.position = ''; drawer.style.bottom = ''; }
       }
+      }, 120);
     };
     vv.addEventListener('resize', onVV);
     vv.addEventListener('scroll', onVV);
+    // 安卓部分机型键盘不触发 vv.resize，补 innerHeight 兜底
+    let lastIH = window.innerHeight;
+    window.addEventListener('resize', () => {
+      const ih = window.innerHeight;
+      if (Math.abs(ih - lastIH) > 80) { lastIH = ih; setTimeout(onVV, 150); }
+    });
   }
 
   // 多选与全选操作（仅针对可见消息，过滤隐藏的 whisper）

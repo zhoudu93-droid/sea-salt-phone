@@ -9,6 +9,10 @@
   <title>海盐白山茶</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="海盐白山茶">
+  <meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-title" content="海盐白山茶">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
@@ -6708,11 +6712,18 @@ function escapeHtml(str) {
     };
     __fitChatNow = function() {
       const h = Math.max(document.documentElement.clientHeight, window.innerHeight);
-      __chatLayer.style.height = h + 'px';
+      // 安卓适配：键盘弹出时 innerHeight 会缩水，禁止把缩水高度写死进布局（只许变大，不许变小）
+      if (!__fitChatNow._h || h > __fitChatNow._h) {
+        __fitChatNow._h = h;
+        __chatLayer.style.height = h + 'px';
+      } else {
+        var hh = __fitChatNow._h;
+      }
+      var hUse = __fitChatNow._h || h;
       try {
         const d = chatFrame.contentDocument;
         if (d && d.documentElement) {
-          d.documentElement.style.setProperty('--app-h', h + 'px');
+          d.documentElement.style.setProperty('--app-h', hUse + 'px');
           d.documentElement.style.setProperty('--safe-b', getSafeB() + 'px');
           if (!d.getElementById('ios26-fix')) {
             const st = d.createElement('style');
@@ -6728,6 +6739,7 @@ function escapeHtml(str) {
     setTimeout(__fitChatNow, 600);
     setTimeout(__fitChatNow, 1600);
     window.addEventListener('orientationchange', function(){ setTimeout(__fitChatNow, 350); });
+    window.addEventListener('resize', function(){ setTimeout(__fitChatNow, 120); });
     requestAnimationFrame(() => { __chatLayer.style.opacity = '1'; __chatLayer.style.transform = 'translateX(0)'; });
     try { if (navigator.vibrate) navigator.vibrate(12); } catch(e) {}
   }
