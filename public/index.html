@@ -4276,7 +4276,6 @@
 }
 @keyframes atcDropIn { from { opacity: 0; transform: translate(-50%, -110%); } to { opacity: 1; transform: translate(-50%, calc(env(safe-area-inset-top, 0px) + 18px)); } }
 .atc-card.show { transform: translate(-50%, calc(env(safe-area-inset-top, 0px) + 18px)); opacity: 1; }
-.atc-icon { font-size: 18px; }
 .atc-text { font-size: 13px; font-weight: 600; color: #1c1c1e; line-height: 1.5; word-break: break-word; }
 </style>
 
@@ -4398,16 +4397,13 @@ function appConfirm(opts) {
 }
 
 /* ================= 卡片式提示 toast（替代原生 alert） ================= */
-function appToast(msg, icon) {
+function appToast(msg) {
   const old = _acx$('#app-toast-card');
   if (old) old.remove();
   const el = document.createElement('div');
   el.id = 'app-toast-card';
   el.className = 'atc-card';
-  el.innerHTML = `
-    <div class="atc-icon">${icon || '✨'}</div>
-    <div class="atc-text">${_acxEsc(msg)}</div>
-  `;
+  el.innerHTML = `<div class="atc-text">${_acxEsc(msg)}</div>`;
   el.classList.add('show');
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2200);
@@ -4460,9 +4456,9 @@ function appToast(msg, icon) {
       var dataUrl = evt.target.result;
       try {
         saveCustomAppIcon(currentChangingAppId, dataUrl);
-        appToast('专属桌面图标已成功替换', '✨');
+        appToast('专属桌面图标已成功替换');
       } catch (err) {
-        appToast('图片过大，请选一张稍微小一点的图片哦~', '⚠️');
+        appToast('图片过大，请选一张稍微小一点的图片哦~');
       }
       currentChangingAppId = null;
       e.target.value = '';
@@ -4590,17 +4586,17 @@ function appToast(msg, icon) {
         try {
           dataUrl = canvas.toDataURL('image/jpeg', 0.82);
         } catch (err) {
-          appToast('壁纸处理失败，换一张试试', '⚠️');
+          appToast('壁纸处理失败，换一张试试');
           return;
         }
         try {
           localStorage.setItem(WALLPAPER_KEY, dataUrl);
         } catch (err) {
-          appToast('图片太大存不下，换张小一点的', '⚠️');
+          appToast('图片太大存不下，换张小一点的');
           return;
         }
         applyWallpaperFromStorage();
-        appToast('桌面壁纸已换好', '🌸');
+        appToast('桌面壁纸已换好');
         var d = document.getElementById('wallpaper-detail');
         if (d) d.textContent = '已自定义';
       };
@@ -4612,7 +4608,7 @@ function appToast(msg, icon) {
   function resetWallpaper() {
     localStorage.removeItem(WALLPAPER_KEY);
     applyWallpaperFromStorage();
-    appToast('已恢复默认海盐底色', '🌊');
+    appToast('已恢复默认海盐底色');
     var d = document.getElementById('wallpaper-detail');
     if (d) d.textContent = '相册选图';
   }
@@ -4679,7 +4675,7 @@ function appToast(msg, icon) {
         localStorage.setItem('sea_salt_polaroid_img', dataUrl);
         loadSavedPhoto();
       } catch (err) {
-        appToast('照片太大了，请选一张稍微小一点的图片哦~', '⚠️');
+        appToast('照片太大了，请选一张稍微小一点的图片哦~');
       }
     };
     reader.readAsDataURL(file);
@@ -4871,7 +4867,7 @@ function appToast(msg, icon) {
     }
     document.getElementById('display-greeting').textContent = `${userNick}与${cyNick}的专属小岛 · 晴朗微风`;
 
-    appToast('设置已保存，图标与专属参数已生效', '✨');
+    appToast('设置已保存，图标与专属参数已生效');
     closeSheet();
   }
 
@@ -5256,7 +5252,7 @@ function appToast(msg, icon) {
       var currentLayout = getDesktopLayout();
       saveDesktopLayout(currentLayout);
       if (navigator.vibrate) navigator.vibrate(25);
-      showToast('✨ 桌面排版已保存好啦~');
+      showToast('桌面排版已保存好啦~');
     } else if (isEditingMode === true) {
       if (navigator.vibrate) navigator.vibrate(35);
     }
@@ -5859,7 +5855,7 @@ async function promptAddNewContactPhone() {
   const threads = getSmsThreads();
   let thread = threads.find(t => t.name === phone);
   if (thread) {
-    appToast(`该号码已存在于【${thread.title}】会话中`, 'ℹ️');
+    appToast(`该号码已存在于【${thread.title}】会话中`);
     openSmsThreadDetail(thread.id);
     return;
   }
@@ -5891,7 +5887,7 @@ async function promptAddNewContactPhone() {
   threads.unshift(thread);
   saveSmsThreads(threads);
   openSmsThreadDetail(thread.id);
-  showToast('已添加新号码会话 ♡');
+  showToast('已添加新号码会话');
 }
 
 async function openNewMessageComposer() {
@@ -6047,7 +6043,7 @@ function escapeHtml(str) {
       const imgEl = document.getElementById(_duoTarget === 'right' ? 'duo-photo-img-right' : 'duo-photo-img-left');
       if (imgEl) imgEl.src = dataUrl;
       localStorage.setItem('sea_salt_duo_photo_' + _duoTarget, dataUrl);
-      showToast('头像已更新 ♡');
+      showToast('头像已更新');
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -6066,7 +6062,7 @@ function escapeHtml(str) {
       const dataUrl = evt.target.result;
       applyStampBandPhoto(dataUrl);
       localStorage.setItem('sea_salt_stamp_band_photo', dataUrl);
-      showToast('相纸照片已更新 ♡');
+      showToast('相纸照片已更新');
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -6094,7 +6090,7 @@ function escapeHtml(str) {
     if (el) el.textContent = val || ' ';
     localStorage.setItem('sea_salt_bubble_' + side, val);
     closeSheet();
-    showToast('气泡已写好 ♡');
+    showToast('气泡已写好');
   }
 
   // 应用顶部相纸照片：有真图才显示图片，否则保留柔和占位
@@ -6215,7 +6211,7 @@ function escapeHtml(str) {
     }
     if (author) { document.getElementById('stamp-author-text').textContent = author; localStorage.setItem('sea_salt_stamp_author', author); }
     closeSheet();
-    showToast('邮签已同步 ♡');
+    showToast('邮签已同步');
   }
 
   function editDaysWidget() {
@@ -6618,7 +6614,7 @@ function escapeHtml(str) {
     if (cy) localStorage.setItem('sea_salt_cy_nick', cy);
     if (anniv) localStorage.setItem('sea_salt_anniversary', anniv);
     if (cat) localStorage.setItem('sea_salt_cat_name', cat);
-    appToast('专属个人名片与羁绊设定已更新', '💫');
+    appToast('专属个人名片与羁绊设定已更新');
     closeIosSubpage();
   }
 
@@ -6630,7 +6626,7 @@ function escapeHtml(str) {
     localStorage.setItem('sea_salt_api_url_b',   get('sub-api-url-b'));
     localStorage.setItem('sea_salt_api_key_b',   get('sub-api-key-b'));
     localStorage.setItem('sea_salt_api_model_b', get('sub-api-model-b'));
-    appToast('主 / 副 API 配置已保存', '✨');
+    appToast('主 / 副 API 配置已保存');
     closeIosSubpage();
   }
 
@@ -6646,7 +6642,7 @@ function escapeHtml(str) {
     const url = (document.getElementById(urlInputId) ? document.getElementById(urlInputId).value.trim() : '');
     const key = (document.getElementById(keyInputId) ? document.getElementById(keyInputId).value.trim() : '');
 
-    if (!url) return appToast('请先填写接口地址 (Base URL) 哦~', '⚠️');
+    if (!url) return appToast('请先填写接口地址 (Base URL) 哦~');
     
     let endpoint = url.replace(/\/+$/, '');
     if (!endpoint.endsWith('/models')) {
@@ -6670,10 +6666,10 @@ function escapeHtml(str) {
         selectEl.innerHTML = '<option value="">-- 点击选择拉取到的模型代号 --</option>' + 
           list.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
         wrapEl.style.display = 'block';
-        showToast('✨ 成功拉取到 ' + list.length + ' 个模型！');
+        showToast('成功拉取到 ' + list.length + ' 个模型！');
       }
     } catch(e) {
-      appToast('拉取失败：可能跨域受限，仍可直接手动输入或用右上角预设~', '⚠️');
+      appToast('拉取失败：可能跨域受限，仍可直接手动输入或用右上角预设~');
     }
   }
 
@@ -6794,7 +6790,7 @@ function escapeHtml(str) {
     localStorage.setItem('sea_salt_voice_id', id);
     var input = document.getElementById('sub-voice-id');
     if (input) input.value = id;
-    appToast('已选择音色：' + name, '🎙️');
+    appToast('已选择音色：' + name);
     openIosSubpage('voice');
   }
 
@@ -6805,7 +6801,7 @@ function escapeHtml(str) {
     localStorage.setItem('sea_salt_voice_group', group);
     localStorage.setItem('sea_salt_voice_key', key);
     if (voiceId) localStorage.setItem('sea_salt_voice_id', voiceId);
-    appToast('MiniMax 语音与专属音色已保存', '🎙️');
+    appToast('MiniMax 语音与专属音色已保存');
     closeIosSubpage();
   }
 
@@ -6820,7 +6816,7 @@ function escapeHtml(str) {
       const main = document.getElementById('ios-profile-avatar');
       if (prev) prev.src = dataUrl;
       if (main) main.src = dataUrl;
-      appToast('个人名片头像已更换', '🌸');
+      appToast('个人名片头像已更换');
     };
     reader.readAsDataURL(file);
   }
@@ -6972,7 +6968,7 @@ function escapeHtml(str) {
     const keyword = document.getElementById('wb-ed-keyword').value.trim();
 
     if (!title || !content) {
-      appToast('请把标题和内容填写完整~', '✍️');
+      appToast('请把标题和内容填写完整~');
       return;
     }
 
@@ -6984,7 +6980,7 @@ function escapeHtml(str) {
     }
     savePureWorldBook(currentWbCategory, list);
     closeWbEditor();
-    appToast('已载入世界书', '📖');
+    appToast('已载入世界书');
     renderWbEntriesList();
     refreshWbEntryCounts();
     const scrollBox = document.getElementById('wb-sub-entries-container');
@@ -7102,7 +7098,7 @@ function escapeHtml(str) {
     const body = document.getElementById('new-lore-body').value.trim();
 
     if (!title || !body) {
-      appToast('请把标题和内容写完整哦~', '✍️');
+      appToast('请把标题和内容写完整哦~');
       return;
     }
 
@@ -7116,7 +7112,7 @@ function escapeHtml(str) {
 
     saveLorebook(entries);
     closeSheet();
-    appToast('新设定已成功载入灵魂秘卷', '🎉');
+    appToast('新设定已成功载入灵魂秘卷');
   }
 
   async function deleteLoreEntry(id) {
@@ -7226,7 +7222,7 @@ function escapeHtml(str) {
       const dataUrl = evt.target.result;
       document.getElementById('vinyl-disc-cover').src = dataUrl;
       localStorage.setItem('sea_salt_vinyl_cover', dataUrl);
-      appToast('唱片圆心已换上自选照片', '🌸');
+      appToast('唱片圆心已换上自选照片');
     };
     reader.readAsDataURL(file);
   }
@@ -7243,7 +7239,7 @@ function escapeHtml(str) {
       const dataUrl = evt.target.result;
       document.getElementById('vinyl-card-bg').style.backgroundImage = `url(${dataUrl})`;
       localStorage.setItem('sea_salt_vinyl_bg', dataUrl);
-      appToast('唱片背景氛围图已更新', '🖼');
+      appToast('唱片背景氛围图已更新');
     };
     reader.readAsDataURL(file);
   }
@@ -7255,7 +7251,7 @@ function escapeHtml(str) {
     localStorage.removeItem('sea_salt_vinyl_bg');
     document.getElementById('vinyl-disc-cover').src = 'apple-touch-icon.png';
     document.getElementById('vinyl-card-bg').style.backgroundImage = '';
-    appToast('已恢复为纯净白山茶经典唱片', '🌸');
+    appToast('已恢复为纯净白山茶经典唱片');
   }
 
   initVinylWidget();
@@ -7265,7 +7261,7 @@ function escapeHtml(str) {
     if (!(await appConfirm({ title: '恢复默认排版', text: '桌面将恢复为默认的优雅布局，你手动调整过的图标位置会重置。', okText: '恢复', danger: true }))) return;
     localStorage.removeItem('sea_salt_treasured_layout_v2');
     renderAllPages();
-    appToast('桌面排版已恢复为默认布局', '✨');
+    appToast('桌面排版已恢复为默认布局');
   }
 
   // 页面初始化
@@ -7387,7 +7383,7 @@ function escapeHtml(str) {
         emptyEl.style.display = 'none';
       }
       if (navigator.vibrate) navigator.vibrate(25);
-      showToast(`✨ 胶片第 0${currentTargetFrame} 张已定格保存~`);
+      showToast(`胶片第 0${currentTargetFrame} 张已定格保存~`);
     };
     reader.readAsDataURL(file);
   }
@@ -7446,12 +7442,12 @@ function escapeHtml(str) {
     var input = document.getElementById('vinyl-new-quote-input');
     if (!input) return;
     var val = input.value.trim();
-    if (!val) return appToast('请写下一句心声哦~', '💭');
+    if (!val) return appToast('请写下一句心声哦~');
     localStorage.setItem('sea_salt_vinyl_lyric_stream', val);
     var el = document.getElementById('vinyl-lyric-stream-text');
     if (el) el.textContent = val;
     closeSheet();
-    showToast('✨ 歌词心声已更新在黑胶唱片上~');
+    showToast('歌词心声已更新在黑胶唱片上~');
   }
 
   // ================= 扩展 sheetData (Drift.log) =================
@@ -7991,7 +7987,7 @@ function escapeHtml(str) {
     saveSignalData(d);
     renderRadarCards();
     closeSheet();
-    showToast('✨ 今日守护信号已更新至主屏~');
+    showToast('今日守护信号已更新至主屏~');
   }
 
 // ================= QUIET.ROOM // 终极单例流式白噪引擎 (无缝切换·绝不中断) =================
@@ -8164,7 +8160,7 @@ function escapeHtml(str) {
 
     WN_AUDIO.timerId = setTimeout(function() {
       stopWhiteNoise(false);
-      showToast('🌙 伴睡定时已结束，微风守护你的甜梦~');
+      showToast('伴睡定时已结束，微风守护你的甜梦~');
     }, minutes * 60 * 1000);
   }
 
@@ -8482,7 +8478,7 @@ function escapeHtml(str) {
     } catch(e) {}
   })();
   function psGetList(){ var k=psPersonaKey(); if(!k) return []; var a=psReadJSON(k,[]); return Array.isArray(a)?a:[]; }
-  function psSaveList(arr){ var k=psPersonaKey(); if(!k){ appToast('先去信笺里注册/登录一次，人设才有归属的账号哦', '⚠️'); return false; } localStorage.setItem(k, JSON.stringify(arr)); return true; }
+  function psSaveList(arr){ var k=psPersonaKey(); if(!k){ appToast('先去信笺里注册/登录一次，人设才有归属的账号哦'); return false; } localStorage.setItem(k, JSON.stringify(arr)); return true; }
   function psInitial(n){ return (n||'').trim().charAt(0) || '茶'; }
   function psAvatarHtml(p){
     if(p && p.avatar) return '<img src="'+p.avatar+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover;">';
@@ -8584,7 +8580,7 @@ function escapeHtml(str) {
     };
     document.getElementById('ps-save').onclick = function(){
       var name = document.getElementById('ps-f-name').value.trim();
-      if(!name){ appToast('总得有个名字', '✍️'); return; }
+      if(!name){ appToast('总得有个名字'); return; }
       p.name = name;
       p.remark = document.getElementById('ps-f-remark').value.trim();
       p.wxid = document.getElementById('ps-f-wxid').value.trim() || p.wxid;
@@ -8601,14 +8597,14 @@ function escapeHtml(str) {
       else { var at = -1; for(var i=0;i<cur.length;i++){ if(cur[i].id===p.id){ at=i; break; } } if(at>=0) cur[at]=p; else cur.push(p); }
       if(psSaveList(cur)){
         window.renderPersonaList();
-        appToast('保存成功 ♡', '♡');
+        appToast('保存成功');
       }
     };
     var delBtn = document.getElementById('ps-del');
     if(delBtn) delBtn.onclick = function(){
       appConfirm({ title: '删除人设', text: '确定删除「'+(p.remark||p.name)+'」吗？聊天记录会保留，但这个人会从列表消失。', okText: '删除', danger: true }).then(function(ok){ if(!ok) return;
         psSaveList(psGetList().filter(function(x){ return x.id !== p.id; }));
-        appToast('已删除', '🗑️');
+        appToast('已删除');
         window.renderPersonaList();
       });
     };

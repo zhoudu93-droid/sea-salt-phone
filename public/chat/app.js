@@ -3996,7 +3996,7 @@ async function reply(pid, regenHint) {
   if (cfg.secondary.ready) order.push(cfg.secondary);
 
   if (!order.length) {
-    toast('⚠️ 请先到小手机桌面【设置】填好大模型 API');
+    toast('请先到小手机桌面【设置】填好大模型 API');
     return;
   }
 
@@ -4062,7 +4062,7 @@ async function reply(pid, regenHint) {
       err = null;
     } catch (e2) {
       if (!text || !text.trim()) {
-        toast('⚠️ 消息未发出：' + (err ? err.message.slice(0, 50) : '未获取到回复'));
+        toast('消息未发出：' + (err ? err.message.slice(0, 50) : '未获取到回复'));
         return;
       }
     }
