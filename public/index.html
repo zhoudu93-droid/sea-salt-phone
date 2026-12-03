@@ -4210,7 +4210,7 @@
 @keyframes acxFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes acxPopIn { from { opacity: 0; transform: scale(.94) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 .acx-mask {
-  position: fixed; inset: 0; z-index: 1200;
+  position: fixed; inset: 0; z-index: 10200;
   display: flex; align-items: center; justify-content: center;
   padding: 32px;
   background: rgba(20, 24, 32, 0.42);
@@ -4262,7 +4262,7 @@
 .apx-input:focus { border-color: #3a6ea5; }
 .apx-textarea { height: 90px; resize: none; line-height: 1.6; font-family: inherit; }
 .atc-card {
-  position: fixed; left: 50%; top: 0; z-index: 1300;
+  position: fixed; left: 50%; top: 0; z-index: 10300;
   transform: translate(-50%, -110%);
   display: flex; align-items: center; gap: 10px;
   max-width: 78vw;
@@ -4370,9 +4370,36 @@ function appPrompt(opts) {
   });
 }
 
+/* ================= 卡片式确认弹窗（替代原生 confirm） ================= */
+function appConfirm(opts) {
+  return new Promise(resolve => {
+    const { title, text, okText = '确定', cancelText = '取消', danger = false } = opts || {};
+    const old = _acx$('#app-confirm-mask');
+    if (old) old.remove();
+    const mask = document.createElement('div');
+    mask.className = 'acx-mask show';
+    mask.id = 'app-confirm-mask';
+    mask.innerHTML = `
+      <div class="acx-card">
+        ${title ? `<div class="acx-title">${_acxEsc(title)}</div>` : ''}
+        ${text ? `<div class="acx-text">${_acxEsc(text).replace(/\n/g, '<br>')}</div>` : ''}
+        <div class="acx-btns">
+          <button class="acx-btn acx-cancel">${_acxEsc(cancelText)}</button>
+          <button class="acx-btn acx-ok ${danger ? 'is-danger' : ''}">${_acxEsc(okText)}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(mask);
+    const close = (val) => { mask.remove(); resolve(val); };
+    mask.querySelector('.acx-cancel').onclick = () => close(false);
+    mask.querySelector('.acx-ok').onclick = () => close(true);
+    mask.onclick = e => { if (e.target === mask) close(false); };
+  });
+}
+
 /* ================= 卡片式提示 toast（替代原生 alert） ================= */
 function appToast(msg, icon) {
-  const old = $('#app-toast-card');
+  const old = _acx$('#app-toast-card');
   if (old) old.remove();
   const el = document.createElement('div');
   el.id = 'app-toast-card';
@@ -6956,9 +6983,8 @@ function escapeHtml(str) {
       list.unshift({ title, content, keyword });
     }
     savePureWorldBook(currentWbCategory, list);
-    appToast('已载入世界书', '📖');
-
     closeWbEditor();
+    appToast('已载入世界书', '📖');
     renderWbEntriesList();
     refreshWbEntryCounts();
     const scrollBox = document.getElementById('wb-sub-entries-container');
@@ -8574,18 +8600,17 @@ function escapeHtml(str) {
       if(isNew) cur.push(p);
       else { var at = -1; for(var i=0;i<cur.length;i++){ if(cur[i].id===p.id){ at=i; break; } } if(at>=0) cur[at]=p; else cur.push(p); }
       if(psSaveList(cur)){
-        appToast('已保存 ♡ 信笺里搜「'+p.wxid+'」找到 TA', '♡');
         window.renderPersonaList();
+        appToast('保存成功 ♡', '♡');
       }
     };
     var delBtn = document.getElementById('ps-del');
     if(delBtn) delBtn.onclick = function(){
       appConfirm({ title: '删除人设', text: '确定删除「'+(p.remark||p.name)+'」吗？聊天记录会保留，但这个人会从列表消失。', okText: '删除', danger: true }).then(function(ok){ if(!ok) return;
         psSaveList(psGetList().filter(function(x){ return x.id !== p.id; }));
+        appToast('已删除', '🗑️');
         window.renderPersonaList();
       });
-      psSaveList(psGetList().filter(function(x){ return x.id !== p.id; }));
-      window.renderPersonaList();
     };
   };
 })();
