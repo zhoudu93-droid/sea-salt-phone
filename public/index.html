@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <style>
-    /* ================= 安卓专属：去毛玻璃降负载 + 底色补齐 ================= */
+    /* ================= 安卓专属：仅关最重的毛玻璃，所有动画特效全部保留 ================= */
     .is-android * {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -32,11 +32,6 @@
     .is-android .ios-nav-bar {
       background: rgba(255, 255, 255, 0.92) !important;
     }
-    .is-android .tide-ambient { animation: none !important; }
-    .is-android .breathe-layer { animation: none !important; opacity: 0.4 !important; }
-    .is-android .paper-grain { display: none !important; }
-    .is-android .petal { display: none !important; }
-    .is-android .cat-breathe, .is-android [style*="catBreathe"] { animation: none !important; }
 
     /* ================= 主题色彩变量体系 ================= */
     :root {
