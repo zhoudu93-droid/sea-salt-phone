@@ -187,17 +187,26 @@ function toast(msg, ms) {
   toast._t = setTimeout(() => el.classList.remove('show'), ms || 1800);
 }
 
-/* ---------------- API 读取（主 / 副） ---------------- */
+/* ---------------- API 读取（主 / 副，支持手动切换活跃线路） ---------------- */
 function readApi(which) {
   const m = API_KEYS[which];
   const url = (localStorage.getItem(m.url) || '').trim();
   const key = (localStorage.getItem(m.key) || '').trim();
   const model = (localStorage.getItem(m.model) || '').trim();
-  return { url, key, model, ready: !!(url && key && model) };
+  return { url, key, model, ready: !!(url && key && model), slot: which };
 }
 function apiSlots() {
   const p = readApi('primary'), s = readApi('secondary');
-  return { primary: p, secondary: s, any: p.ready || s.ready };
+  // 用户手动选择的活跃线路（active 模式下 fixed 优先，另一个做备用）
+  const fixed = localStorage.getItem('sea_salt_api_active') || '';
+  return { primary: p, secondary: s, any: p.ready || s.ready, activeSlot: fixed };
+}
+/* 选出当前生效的 API：手动切换 > 主 > 副 */
+function pickActiveApi() {
+  const c = apiSlots();
+  if (c.activeSlot === 'secondary' && c.secondary.ready) return c.secondary;
+  if (c.activeSlot === 'primary' && c.primary.ready) return c.primary;
+  return c.primary.ready ? c.primary : (c.secondary.ready ? c.secondary : null);
 }
 
 /* ---------------- 状态与多账号体系（账号级彻底数据隔离） ---------------- */
@@ -907,7 +916,7 @@ function bindTabs() {
 
 const TAB_META = {
   chat:     { title: 'Messages', left: 'back',  right: 'plane' },
-  contacts: { title: 'Friends',  left: 'blank', right: 'add'  },
+  contacts: { title: 'Friends',  left: 'blank', right: 'blank'  },
   discover: { title: 'Moments',  left: 'blank', right: 'plus' },
   moments:  { title: 'Feed',     left: 'back',  right: 'cam'  },
   me:       { title: 'Profile',  left: 'blank', right: 'more' }
@@ -3397,7 +3406,7 @@ function msgHtml(m, p, isMe, opts = {}) {
 
 async function translateSingleMsg(m, p) {
   const cfg = apiSlots();
-  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  const api = pickActiveApi();
   if (!api) { toast('请先到桌面设置好 API'); return; }
   toast('正在翻译…');
   try {
@@ -4278,8 +4287,10 @@ async function reply(pid, regenHint) {
 
   const cfg = apiSlots();
   const order = [];
-  if (cfg.primary.ready) order.push(cfg.primary);
-  if (cfg.secondary.ready) order.push(cfg.secondary);
+  const _act = pickActiveApi();
+  if (_act) order.push(_act);
+  if (cfg.primary.ready && _act !== cfg.primary) order.push(cfg.primary);
+  if (cfg.secondary.ready && _act !== cfg.secondary) order.push(cfg.secondary);
 
   if (!order.length) {
     toast('请先到小手机桌面【设置】填好大模型 API');
@@ -5032,7 +5043,7 @@ async function taCommentReply(m, userText, forceName) {
   }
   if (!p) return;
   const cfg = apiSlots();
-  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  const api = pickActiveApi();
   if (!api) return;
   const curM = getCurrentMask();
   const userName = (curM && curM.name) || S.account.nickname || '你';
@@ -5117,7 +5128,7 @@ function openComposerPage() {
 
 async function taAutoComments(m, pids) {
   const cfg = apiSlots();
-  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  const api = pickActiveApi();
   if (!api) return;
   const curM = getCurrentMask();
   const userName = (curM && curM.name) || S.account.nickname || '你';
@@ -5149,7 +5160,7 @@ async function personaMoment(pid) {
   const p = S.personas.find(x => x.id === pid);
   if (!p) return;
   const cfg = apiSlots();
-  const api = cfg.primary.ready ? cfg.primary : (cfg.secondary.ready ? cfg.secondary : null);
+  const api = pickActiveApi();
   if (!api) { toast('请先在小手机桌面设置好大模型 API'); return; }
   const curM = getCurrentMask();
   const userName = (curM && curM.name) || S.account.nickname || '你';
@@ -5594,18 +5605,29 @@ function apiLabel() {
 
 function showApiStatus() {
   const c = apiSlots();
-  const line = (t, s) => `<div class="bill"><div class="bill-main">
-      <div class="bill-t">${t}</div>
-      <div class="bill-d">${s.ready ? esc(s.model + ' · ' + s.url.replace(/^https?:\/\//, '').slice(0, 32)) : '未配置'}</div>
-    </div><div class="bill-v ${s.ready ? 'in' : 'out'}">${s.ready ? '就绪' : '空'}</div></div>`;
+  const cur = pickActiveApi();
+  const line = (t, s, slot) => {
+    const isOn = cur && cur.slot === slot && s.ready;
+    const canClick = s.ready && !isOn;
+    return `<div class="bill" ${canClick ? `role="button" data-api-slot="${slot}"` : ''} style="${canClick ? 'cursor:pointer;' : ''}${isOn ? 'border:1.5px solid rgba(58,142,230,.45);background:rgba(58,142,230,.06);' : ''}">
+      <div class="bill-main">
+        <div class="bill-t">${t}${isOn ? ' <span style="font-size:11px;color:var(--accent-color);font-weight:700;">使用中</span>' : ''}</div>
+        <div class="bill-d">${s.ready ? esc(s.model + ' · ' + s.url.replace(/^https?:\/\//, '').slice(0, 32)) : '未配置'}</div>
+      </div><div class="bill-v ${s.ready ? 'in' : 'out'}">${s.ready ? (isOn ? '当前' : '点击切换') : '空'}</div></div>`;
+  };
   openSheet({
     title: '系统接口状态',
-    sub: '大模型统一在小手机桌面的【设置】维护，这里自动共享。',
-    body: line('主 API 线路', c.primary) + line('副 API 线路', c.secondary),
-    items: [
-      { icon:'i-gear', text:'外观主题切换', act: openThemeSheet },
-      { icon:'i-me',   text:'切换或登录其他账号', act: openSwitchAccountSheet }
-    ]
+    sub: '大模型统一在小手机桌面的【设置】维护，点线路即可切换。',
+    body: line('主 API 线路', c.primary, 'primary') + line('副 API 线路', c.secondary, 'secondary')
+  });
+  // 绑定切换点击
+  $('#sheet').querySelectorAll('[data-api-slot]').forEach(el => {
+    el.addEventListener('click', () => {
+      const slot = el.dataset.apiSlot;
+      localStorage.setItem('sea_salt_api_active', slot);
+      toast(slot === 'secondary' ? '已切换到副 API 线路' : '已切换到主 API 线路');
+      closeSheet();
+    });
   });
 }
 
@@ -6751,7 +6773,11 @@ async function applyAvatarSteal(p, dryRun) {
   const { src: imgSrc, hint } = avatarSourceAndHint(p);
   if (!imgSrc) return { ok: false, noSource: true };
   const cfg = apiSlots();
-  const order = [cfg.primary, cfg.secondary].filter(a => a && a.ready);
+  const _act = pickActiveApi();
+  const order = [];
+  if (_act) order.push(_act);
+  if (cfg.primary.ready && _act !== cfg.primary) order.push(cfg.primary);
+  if (cfg.secondary.ready && _act !== cfg.secondary) order.push(cfg.secondary);
   let box = null;
   for (const api of order) {
     box = await askCropBox(api, imgSrc, hint, displayOf(p).name);
@@ -6900,8 +6926,10 @@ async function offlineTurn(p, userAction) {
 
   const cfg = apiSlots();
   const order = [];
-  if (cfg.primary.ready) order.push(cfg.primary);
-  if (cfg.secondary.ready) order.push(cfg.secondary);
+  const _act = pickActiveApi();
+  if (_act) order.push(_act);
+  if (cfg.primary.ready && _act !== cfg.primary) order.push(cfg.primary);
+  if (cfg.secondary.ready && _act !== cfg.secondary) order.push(cfg.secondary);
   if (!order.length) {
     if (typing.parentNode) typing.remove();
     toast('请先到桌面【设置中心】填好大模型 API');
@@ -7046,8 +7074,10 @@ async function offlineRegenerate(p, userAction) {
 
   const cfg = apiSlots();
   const order = [];
-  if (cfg.primary.ready) order.push(cfg.primary);
-  if (cfg.secondary.ready) order.push(cfg.secondary);
+  const _act = pickActiveApi();
+  if (_act) order.push(_act);
+  if (cfg.primary.ready && _act !== cfg.primary) order.push(cfg.primary);
+  if (cfg.secondary.ready && _act !== cfg.secondary) order.push(cfg.secondary);
   if (!order.length) {
     if (typing.parentNode) typing.remove();
     toast('请先到桌面【设置中心】填好大模型 API');
