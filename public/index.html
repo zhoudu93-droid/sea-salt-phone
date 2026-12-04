@@ -8794,8 +8794,8 @@ async function readTxtOrDocxFile(file) {
   function psSaveList(arr){ var k=psPersonaKey(); if(!k){ appToast('先去信笺里注册/登录一次，人设才有归属的账号哦'); return false; } localStorage.setItem(k, JSON.stringify(arr)); return true; }
   function psInitial(n){ return (n||'').trim().charAt(0) || '茶'; }
   function psAvatarHtml(p){
-    if(p && p.avatar) return '<img src="'+p.avatar+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover;">';
-    return '<div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#f7cdd8,#eadcf7);color:#b06a86;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">'+psEsc(psInitial(p&&p.name))+'</div>';
+    var src = (p && p.avatar) ? p.avatar : DEF_AV;
+    return '<img src="'+src+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;">';
   }
 
   window.openPersonaStudio = function(){
