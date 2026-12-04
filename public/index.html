@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
 <link rel="prefetch" href="chat/index.html" as="document">
 <link rel="prefetch" href="chat/style.css?v=200" as="style">
-<link rel="prefetch" href="chat/app.js?v=200" as="script">
+<link rel="prefetch" href="chat/app.js?v=205" as="script">
   <title>海盐白山茶</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -718,6 +718,43 @@
       gap: 14px 10px;
       margin-bottom: 0;
     }
+    /* 后三页图标 1:1 对齐第一页标准（54px / 深线稿 / 25px 图形 / 11px 字） */
+    .apps-grid .app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+    }
+    .apps-grid .app-icon-wrap {
+      width: 54px !important;
+      height: 54px !important;
+      border-radius: var(--icon-radius) !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--glass-card) !important;
+      border: 1px solid var(--glass-border) !important;
+      box-shadow: var(--glass-shadow) !important;
+      overflow: hidden;
+    }
+    .apps-grid .app-icon-wrap svg,
+    .apps-grid .app-icon-svg {
+      width: 25px !important;
+      height: 25px !important;
+      stroke: var(--accent-deep) !important;
+    }
+    .apps-grid .app-name {
+      font-size: 11px !important;
+      font-weight: 500 !important;
+      color: var(--text-main) !important;
+      letter-spacing: 0.2px !important;
+      max-width: 68px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     /* 第一页右侧 2×2 网格 */
     #page-1-apps-grid {
       display: grid;
@@ -828,6 +865,62 @@
       filter: grayscale(70%);
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
+
+
+    /* ================= 图标质感系统 ================= */
+    /* 磨砂：细颗粒白雾，柔光无边 */
+    [data-icon-tex="frosted"] .app-icon-wrap {
+      background: linear-gradient(160deg, rgba(255,255,255,0.92), rgba(240,244,248,0.86)) !important;
+      box-shadow: 0 4px 14px rgba(120,140,165,0.16), inset 0 1px 0 rgba(255,255,255,0.9) !important;
+    }
+    [data-icon-tex="frosted"] .app-icon-wrap::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background-image: radial-gradient(rgba(160,175,195,0.16) 0.8px, transparent 0.8px);
+      background-size: 5px 5px; opacity: .7;
+    }
+    /* 玻璃：通透高光 + 明显内外描边 */
+    [data-icon-tex="glass"] .app-icon-wrap {
+      background: linear-gradient(155deg, rgba(210,232,250,0.55) 0%, rgba(255,255,255,0.30) 45%, rgba(190,215,240,0.50) 100%) !important;
+      box-shadow: 0 6px 18px rgba(80,120,170,0.22), inset 0 0 0 1px rgba(255,255,255,0.65), inset 0 10px 16px rgba(255,255,255,0.55) !important;
+    }
+    [data-icon-tex="glass"] .app-icon-wrap::after {
+      content: ''; position: absolute; left: 8%; right: 8%; top: 5%; height: 42%; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0.06));
+    }
+    /* 纸质：米白纸面 + 细边，像贴纸 */
+    [data-icon-tex="paper"] .app-icon-wrap {
+      background: linear-gradient(165deg, #fdfbf6 0%, #f4efe6 100%) !important;
+      box-shadow: 0 3px 10px rgba(150,130,100,0.18), inset 0 0 0 1px rgba(190,170,140,0.25) !important;
+    }
+    [data-icon-tex="paper"] .app-icon-wrap::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5;
+      background-image: repeating-linear-gradient(0deg, transparent 0 2px, rgba(170,150,120,0.05) 2px 3px);
+    }
+    /* 纸质下的 svg 换暖咖描边 */
+    [data-icon-tex="paper"] .app-icon-wrap svg, [data-icon-tex="paper"] .app-icon-svg { stroke: #7a6248 !important; }
+
+    /* 边框开关：off 时去掉描边（含自定义图片） */
+    [data-icon-border="off"] .app-icon-wrap { border-color: transparent !important; box-shadow: 0 4px 12px rgba(120,140,165,0.14) !important; }
+    [data-icon-border="off"] .app-icon-custom-img { border: none !important; }
+
+    /* 自定义图片也吃质感：磨砂/玻璃/纸质给图片叠加层 */
+    .app-icon-tex-overlay {
+      position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    }
+    [data-icon-tex="frosted"] .app-icon-custom-img ~ .app-icon-tex-overlay {
+      background-image: radial-gradient(rgba(160,175,195,0.22) 0.8px, transparent 0.8px); background-size: 5px 5px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.85);
+    }
+    [data-icon-tex="glass"] .app-icon-custom-img ~ .app-icon-tex-overlay {
+      background: linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.05) 45%, rgba(210,230,250,0.28) 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
+    }
+    [data-icon-tex="paper"] .app-icon-custom-img ~ .app-icon-tex-overlay {
+      background-image: repeating-linear-gradient(0deg, transparent 0 2px, rgba(120,100,70,0.10) 2px 3px);
+      box-shadow: inset 0 0 0 1px rgba(190,170,140,0.4);
+      mix-blend-mode: multiply;
+    }
+    [data-icon-border="off"] .app-icon-tex-overlay { box-shadow: none !important; }
 
     /* 手指拖拽中的全屏幕悬浮克隆体 (跟随手指，质感满满) */
     .touch-drag-avatar {
@@ -4888,6 +4981,23 @@ function appToast(msg) {
     localStorage.setItem('sea_salt_icon_radius', radius);
   }
   applyIconRadius(currentIconRadius);
+  document.documentElement.setAttribute('data-icon-tex', localStorage.getItem('sea_salt_icon_texture') || 'default');
+  document.documentElement.setAttribute('data-icon-border', (localStorage.getItem('sea_salt_icon_border') || 'on') === 'on' ? 'on' : 'off');
+
+  /* 图标质感系统：default 默认 / frosted 磨砂 / glass 玻璃 / paper 纸质 + border 边框开关（自定义图片同样生效） */
+  function applyIconTexture(tex) {
+    document.documentElement.setAttribute('data-icon-tex', tex || 'default');
+    localStorage.setItem('sea_salt_icon_texture', tex || 'default');
+    renderAllDesktopApps();
+  }
+  function applyIconBorder(on) {
+    document.documentElement.setAttribute('data-icon-border', on ? 'on' : 'off');
+    localStorage.setItem('sea_salt_icon_border', on ? 'on' : 'off');
+    renderAllDesktopApps();
+  }
+  function renderAllDesktopApps() {
+    renderPageApps('page1'); renderPageApps('page2'); renderPageApps('page3'); renderPageApps('page4');
+  }
 
   // 6. 好运签 & 决策转盘
   const fortunes = [
@@ -4953,6 +5063,22 @@ function appToast(msg) {
               <div class="icon-style-btn ${currentIconRadius === '18px' ? 'active' : ''}" onclick="applyIconRadius('18px'); openSettingsSheet();">经典圆角</div>
               <div class="icon-style-btn ${currentIconRadius === '30px' ? 'active' : ''}" onclick="applyIconRadius('30px'); openSettingsSheet();">柔润鹅卵石</div>
               <div class="icon-style-btn ${currentIconRadius === '50%' ? 'active' : ''}" onclick="applyIconRadius('50%'); openSettingsSheet();">可爱小圆形</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <span class="form-label">图标质感</span>
+            <div class="icon-style-grid">
+              <div class="icon-style-btn ${(localStorage.getItem('sea_salt_icon_texture') || 'default') === 'default' ? 'active' : ''}" onclick="applyIconTexture('default'); openSettingsSheet();">默认</div>
+              <div class="icon-style-btn ${localStorage.getItem('sea_salt_icon_texture') === 'frosted' ? 'active' : ''}" onclick="applyIconTexture('frosted'); openSettingsSheet();">磨砂</div>
+              <div class="icon-style-btn ${localStorage.getItem('sea_salt_icon_texture') === 'glass' ? 'active' : ''}" onclick="applyIconTexture('glass'); openSettingsSheet();">玻璃</div>
+              <div class="icon-style-btn ${localStorage.getItem('sea_salt_icon_texture') === 'paper' ? 'active' : ''}" onclick="applyIconTexture('paper'); openSettingsSheet();">纸质</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <span class="form-label">图标边框</span>
+            <div class="icon-style-grid">
+              <div class="icon-style-btn ${(localStorage.getItem('sea_salt_icon_border') || 'on') === 'on' ? 'active' : ''}" onclick="applyIconBorder(true); openSettingsSheet();">有边框</div>
+              <div class="icon-style-btn ${localStorage.getItem('sea_salt_icon_border') === 'off' ? 'active' : ''}" onclick="applyIconBorder(false); openSettingsSheet();">无边框</div>
             </div>
           </div>
         </div>
@@ -5721,7 +5847,7 @@ function appToast(msg) {
           ? '<img class="app-icon-custom-img" src="' + customImg + '" style="width:100%;height:100%;object-fit:cover;border-radius:var(--icon-radius);">'
           : (appSvgIcons[item.id] || appSvgIcons[item.sheet] || appSvgIcons['default']);
 
-        el.innerHTML = '<div class="app-icon-wrap" style="position:relative;">' + iconInner + '</div><div class="app-name">' + item.name + '</div>';
+        el.innerHTML = '<div class="app-icon-wrap" style="position:relative;">' + iconInner + '<div class="app-icon-tex-overlay"></div></div><div class="app-name">' + item.name + '</div>';
       }
 
       bindTouchFollowDrag(el, pageKey, index, item);
