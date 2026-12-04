@@ -4610,7 +4610,27 @@ function appToast(msg) {
     var vp = document.getElementById('slider-viewport');
     if (!vp) return;
     var sx = 0, sy = 0, stLeft = 0, stT = 0;
+    var touching = false, settleTimer = null;
+    // 滚动一旦停住就强制对齐到最近整页（根治在页边滑出去后卡在半屏弹不回去）
+    function enforceSnap() {
+      if (touching) return;
+      if (typeof isEditingMode !== 'undefined' && isEditingMode) return;
+      var w = vp.offsetWidth || 1;
+      var nearest = Math.round(vp.scrollLeft / w) * w;
+      if (Math.abs(vp.scrollLeft - nearest) > 4) {
+        vp.scrollTo({ left: nearest, behavior: 'smooth' });
+      }
+    }
+    vp.addEventListener('scroll', function() {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(enforceSnap, 180);
+    }, { passive: true });
+    window.addEventListener('resize', function() {
+      setTimeout(enforceSnap, 120);
+    });
     vp.addEventListener('touchstart', function(e) {
+      touching = true;
+      clearTimeout(settleTimer);
       if (e.touches.length !== 1) return;
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
@@ -4618,23 +4638,32 @@ function appToast(msg) {
       stT = Date.now();
     }, { passive: true });
     vp.addEventListener('touchend', function(e) {
+      touching = false;
       if (typeof isEditingMode !== 'undefined' && isEditingMode) return;
       if (!e.changedTouches || !e.changedTouches.length) return;
       var dx = e.changedTouches[0].clientX - sx;
       var dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
       var w = vp.offsetWidth || window.innerWidth || 390;
-      var startPage = Math.round(stLeft / w);
-      var dt = Date.now() - stT;
-      // 快速滑动或距离超过屏幕 1/5 → 强制吸附目标页，避免半停顿不走
-      if (dt < 380 || Math.abs(dx) > w * 0.22) {
-        var target = dx < 0 ? Math.min(3, startPage + 1) : Math.max(0, startPage - 1);
-        setTimeout(function() {
-          if (Math.abs(vp.scrollLeft - target * w) > 8) {
-            vp.scrollTo({ left: target * w, behavior: 'smooth' });
-          }
-        }, 40);
+      // 有明确横向意图 → 强制吸附目标页（在页边滑不出去时也回到当前页）
+      if (Math.abs(dx) >= 38 && Math.abs(dx) >= Math.abs(dy) * 1.1) {
+        var startPage = Math.round(stLeft / w);
+        var dt = Date.now() - stT;
+        if (dt < 380 || Math.abs(dx) > w * 0.22) {
+          var target = dx < 0 ? Math.min(3, startPage + 1) : Math.max(0, startPage - 1);
+          setTimeout(function() {
+            if (Math.abs(vp.scrollLeft - target * w) > 8) {
+              vp.scrollTo({ left: target * w, behavior: 'smooth' });
+            }
+          }, 40);
+          return;
+        }
       }
+      // 其余情况：稍候强制吸附最近整页（含卡半屏、页边回弹）
+      setTimeout(enforceSnap, 160);
+    }, { passive: true });
+    vp.addEventListener('touchcancel', function() {
+      touching = false;
+      setTimeout(enforceSnap, 160);
     }, { passive: true });
   })();
 
