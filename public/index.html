@@ -4618,7 +4618,14 @@ function appToast(msg) {
       var w = vp.offsetWidth || 1;
       var nearest = Math.round(vp.scrollLeft / w) * w;
       if (Math.abs(vp.scrollLeft - nearest) > 4) {
-        vp.scrollTo({ left: nearest, behavior: 'smooth' });
+        try { vp.scrollTo({ left: nearest, behavior: 'smooth' }); } catch (e) { vp.scrollLeft = nearest; }
+        // 兜底链：部分 WebView 的 smooth scrollTo 会被静默忽略，用渐进逼近确保一定归位
+        setTimeout(function() {
+          if (!touching && Math.abs(vp.scrollLeft - nearest) > 4) {
+            try { vp.scrollTo({ left: nearest, behavior: 'auto' }); } catch (e) { vp.scrollLeft = nearest; }
+            setTimeout(function() { if (!touching && vp.scrollLeft !== nearest) vp.scrollLeft = nearest; }, 60);
+          }
+        }, 350);
       }
     }
     vp.addEventListener('scroll', function() {
@@ -4652,7 +4659,13 @@ function appToast(msg) {
           var target = dx < 0 ? Math.min(3, startPage + 1) : Math.max(0, startPage - 1);
           setTimeout(function() {
             if (Math.abs(vp.scrollLeft - target * w) > 8) {
-              vp.scrollTo({ left: target * w, behavior: 'smooth' });
+              try { vp.scrollTo({ left: target * w, behavior: 'smooth' }); } catch (e) { vp.scrollLeft = target * w; }
+              setTimeout(function() {
+                if (!touching && Math.abs(vp.scrollLeft - target * w) > 8) {
+                  try { vp.scrollTo({ left: target * w, behavior: 'auto' }); } catch (e) {}
+                  setTimeout(function() { if (!touching) vp.scrollLeft = target * w; }, 60);
+                }
+              }, 350);
             }
           }, 40);
           return;
