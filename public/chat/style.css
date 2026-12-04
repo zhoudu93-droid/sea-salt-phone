@@ -4164,3 +4164,18 @@ html[data-theme="midnight"] .msg-trans-line {
   border-color: rgba(255, 255, 255, 0.08);
   color: #b4becf;
 }
+
+/* 人设编辑头像：方形圆角 + 默认头像底图完整露出 */
+.avatar-pick-square {
+  border-radius: 22px !important;
+  border: 1.5px solid rgba(255,255,255,0.9) !important;
+  box-shadow: 0 4px 14px rgba(80,110,150,.14);
+  overflow: hidden;
+  background: #ffffff !important;
+}
+.avatar-pick-square img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block;
+}

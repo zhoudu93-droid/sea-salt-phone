@@ -391,7 +391,7 @@ function avatarHtml(entity, cls) {
   const c = 'av ' + (cls || '');
   if (entity && entity.avatar) return `<div class="${c}"><img src="${entity.avatar}" alt=""></div>`;
   const name = (entity && (entity.name || entity.nickname)) || '';
-  return `<div class="${c}">${esc(cleanFirstChar(name))}</div>`;
+  return `<img class="${c}" src="default-avatar.png" alt="">`;
 }
 
 /* ---------------- 首次初始化：内置一张空白人设 ---------------- */
@@ -401,7 +401,7 @@ function ensureSeed() {
       id: uid(),
       name: '（空白人设）',
       wxid: 'wxid_blank',
-      avatar: '',
+      avatar: 'default-avatar.png',
       sign: '请继续成为我生命中不可或缺的存在',
       prompt: '',
       greeting: '',
@@ -751,7 +751,7 @@ function renderAuth() {
             phone: phone,
             password: pwd,
             nickname: '山茶旅人',
-            avatar: '',
+            avatar: 'default-avatar.png',
             sign: '这个人很懒，什么都没写~',
             createdAt: Date.now()
           };
@@ -1446,7 +1446,7 @@ function renderContacts(host) {
 function blankPersona() {
   return {
     id: uid(), name: '', wxid: 'wxid_' + Math.random().toString(36).slice(2, 10),
-    avatar: '', sign: '', prompt: '', greeting: '', remark: '',
+    avatar: 'default-avatar.png', sign: '', prompt: '', greeting: '', remark: '',
     model: '', temp: 0.85, createdAt: Date.now()
   };
 }
@@ -1472,8 +1472,8 @@ function personaEditor(p, isNew, backFn) {
         写进他的性格与说话方式，模型在桌面设置中心统一配置。
       </div>
       <div style="display:flex;justify-content:center;margin-bottom:18px">
-        <div class="avatar-pick" id="pe-av" style="margin:0">
-          ${p.avatar ? `<img src="${p.avatar}" alt="">` : `<svg class="ap-ico"><use href="#i-cam"></use></svg><span>头像</span>`}
+        <div class="avatar-pick avatar-pick-square" id="pe-av" style="margin:0">
+          <img src="${p.avatar || 'default-avatar.png'}" alt="">
         </div>
       </div>
       <input type="file" id="pe-av-input" accept="image/*" hidden>
@@ -1575,10 +1575,29 @@ function personaEditor(p, isNew, backFn) {
       }
       $('#pe-av').onclick = () => $('#pe-av-input').click();
       $('#pe-av-input').onchange = e => {
-        const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => { av = r.result; $('#pe-av').innerHTML = `<img src="${r.result}" alt="">`; };
-        r.readAsDataURL(f);
+        const f = e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        // 用 createImageBitmap + canvas 压缩（比 FileReader 在安卓自带浏览器上稳定得多），失败再回退 FileReader
+        const applyAv = dataUrl => { av = dataUrl; $('#pe-av').innerHTML = `<img src="${dataUrl}" alt="">`; };
+        (async () => {
+          try {
+            const bmp = await createImageBitmap(f);
+            const maxSide = 320;
+            const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+            const cw = Math.max(1, Math.round(bmp.width * scale));
+            const ch = Math.max(1, Math.round(bmp.height * scale));
+            const cv = document.createElement('canvas');
+            cv.width = cw; cv.height = ch;
+            cv.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+            applyAv(cv.toDataURL('image/jpeg', 0.82));
+            if (bmp.close) bmp.close();
+          } catch (err) {
+            const r = new FileReader();
+            r.onload = () => applyAv(r.result);
+            r.onerror = () => toast('这张图读不出来，换一张试试');
+            r.readAsDataURL(f);
+          }
+        })();
       };
 
       const slider = $('#pe-temp-slider');
@@ -1637,7 +1656,7 @@ function personaEditor(p, isNew, backFn) {
         if (pillEl && S.openId === p.id) pillEl.textContent = displayOf(p).name;
         const topAvEl = $('#chat-top-av-them');
         if (topAvEl && S.openId === p.id) {
-          topAvEl.innerHTML = p.avatar ? `<img src="${p.avatar}">` : `<div class="chat-big-av-fallback">${esc(cleanFirstChar(p.name))}</div>`;
+          topAvEl.innerHTML = `<img src="${p.avatar || 'default-avatar.png'}">`;
         }
         if (backFn) {
           backFn();
@@ -2118,10 +2137,10 @@ function openChatSettingsPage(p) {
       <div class="acc-mask-card cs-duo-card" id="cs-profile-card" style="cursor:pointer;margin-bottom:14px;flex-direction:column;align-items:center;padding:18px 14px 14px;">
         <div class="cs-duo-avatars duo-deco" style="position:relative;margin-bottom:10px;">
           <div class="chat-big-av" style="width:62px;height:62px;">
-            ${p.avatar ? `<img src="${p.avatar}">` : `<div class="chat-big-av-fallback">${esc(cleanFirstChar(p.name))}</div>`}
+            <img src="${p.avatar || 'default-avatar.png'}">
           </div>
           <div class="chat-big-av" style="width:62px;height:62px;">
-            ${myAv ? `<img src="${myAv}">` : `<div class="chat-big-av-fallback">${esc(cleanFirstChar(myName))}</div>`}
+            <img src="${myAv || 'default-avatar.png'}">
           </div>
           <div class="duo-heart-badge" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21s-7.5-4.6-9.6-9.2C.7 8.3 2.6 4.5 6.4 4.5c2.2 0 3.9 1.2 5.6 3.4 1.7-2.2 3.4-3.4 5.6-3.4 3.8 0 5.7 3.8 4 7.3C19.5 16.4 12 21 12 21z"/></svg>
@@ -2502,10 +2521,10 @@ function openChat(pid) {
     <!-- 悬挂在背景图与圆角白卡交界边缘的双圆大头像 (移出 pinned-top 成为 pane 直接子元素) -->
     <div class="chat-hero-avatars">
       <div class="chat-big-av" id="chat-top-av-them" title="查看资料名片">
-        ${p.avatar ? `<img src="${p.avatar}">` : `<div class="chat-big-av-fallback">${esc(themLetter)}</div>`}
+        <img src="${p.avatar || 'default-avatar.png'}">
       </div>
       <div class="chat-big-av" id="chat-top-av-me" title="${esc(myDisplay.name)}">
-        ${myDisplay.avatar ? `<img src="${myDisplay.avatar}">` : `<div class="chat-big-av-fallback">${esc(meLetter)}</div>`}
+        <img src="${myDisplay.avatar || 'default-avatar.png'}">
       </div>
     </div>
 
@@ -6796,7 +6815,7 @@ function commitAvatar(p, cropped) {
   if (found) found.avatar = cropped;
   savePersonas(); persist();
   const topAvEl = $('#chat-top-av-them');
-  if (topAvEl) topAvEl.innerHTML = `<img src="${p.avatar}">`;
+  if (topAvEl) topAvEl.innerHTML = `<img src="${p.avatar || 'default-avatar.png'}">`;
   return { ok: true };
 }
 
