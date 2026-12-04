@@ -292,7 +292,6 @@
       max-width: 100%;
       height: 100%;
       scroll-snap-align: start;
-      scroll-snap-stop: always;
       overflow-y: hidden !important;
       touch-action: pan-x;
       overscroll-behavior-y: none;
@@ -4706,19 +4705,20 @@ function appToast(msg) {
     var touching = false, settleTimer = null;
     // 滚动一旦停住就强制对齐到最近整页（根治在页边滑出去后卡在半屏弹不回去）
     function glideTo(target) {
-      // 丝滑吸附：rAF 渐进动画（easeOutCubic），不依赖浏览器的 smooth scrollTo（部分 WebView 会忽略它）
+      // 丝滑吸附：rAF 渐进动画（easeOutCubic）。动画期间临时关掉 mandatory snap，避免浏览器原生吸附和动画互相打架造成卡顿
       if (vp._glideRAF) cancelAnimationFrame(vp._glideRAF);
       var from = vp.scrollLeft, dist = target - from;
       if (Math.abs(dist) < 2) return;
       var dur = Math.min(420, 180 + Math.abs(dist) / vp.offsetWidth * 260);
       var t0 = performance.now();
+      vp.style.scrollSnapType = 'none';
       function step(t) {
-        if (touching) { vp._glideRAF = null; return; } // 手指按上立刻让位给手势
+        if (touching) { vp._glideRAF = null; vp.style.scrollSnapType = ''; return; } // 手指按上立刻让位给手势
         var k = Math.min(1, (t - t0) / dur);
         k = 1 - Math.pow(1 - k, 3);
         vp.scrollLeft = from + dist * k;
         if (k < 1) { vp._glideRAF = requestAnimationFrame(step); }
-        else { vp._glideRAF = null; }
+        else { vp._glideRAF = null; vp.style.scrollSnapType = ''; }
       }
       vp._glideRAF = requestAnimationFrame(step);
     }
@@ -6733,15 +6733,42 @@ function escapeHtml(str) {
       `;
     } else if (pageKey === 'radius') {
       titleEl.textContent = "图标风格";
+      const curTex = localStorage.getItem('sea_salt_icon_texture') || 'default';
+      const curBor = localStorage.getItem('sea_salt_icon_border') || 'on';
+      const texRow = (label, val, desc) => `
+        <div class="ios-row-item" onclick="applyIconTexture('${val}'); openIosSubpage('radius');">
+          <div class="ios-row-title">${label}</div>
+          <div style="font-size: 12px; color: var(--text-sub);">${curTex===val?'✓ 当前':'<span style="font-size:11.5px;color:#b0b6bf;margin-right:2px;">'+desc+'</span>'}</div>
+        </div>`;
       contentEl.innerHTML = `
         <div class="ios-group-card">
-          <div class="ios-row-item" onclick="applyIconRadius('16px'); refreshIosSettingsSummary(); closeIosSubpage();">
+          <div class="ios-row-item" onclick="applyIconRadius('16px'); openIosSubpage('radius');">
             <div class="ios-row-title">经典圆角</div>
             <div style="font-size: 12px; color: var(--text-sub);">${currentIconRadius==='16px'?'✓ 当前':''}</div>
           </div>
-          <div class="ios-row-item" onclick="applyIconRadius('30px'); refreshIosSettingsSummary(); closeIosSubpage();">
+          <div class="ios-row-item" onclick="applyIconRadius('30px'); openIosSubpage('radius');">
             <div class="ios-row-title">极简纯圆</div>
             <div style="font-size: 12px; color: var(--text-sub);">${currentIconRadius==='30px'?'✓ 当前':''}</div>
+          </div>
+        </div>
+
+        <div class="ios-group-header">图标质感</div>
+        <div class="ios-group-card">
+          ${texRow('默认', 'default', '现在的通透玻璃')}
+          ${texRow('磨砂', 'frosted', '细颗粒白雾面')}
+          ${texRow('玻璃', 'glass', '高光水晶感')}
+          ${texRow('纸质', 'paper', '米白纸面贴纸')}
+        </div>
+
+        <div class="ios-group-header">图标边框</div>
+        <div class="ios-group-card">
+          <div class="ios-row-item" onclick="applyIconBorder(true); openIosSubpage('radius');">
+            <div class="ios-row-title">有边框</div>
+            <div style="font-size: 12px; color: var(--text-sub);">${curBor==='on'?'✓ 当前':''}</div>
+          </div>
+          <div class="ios-row-item" onclick="applyIconBorder(false); openIosSubpage('radius');">
+            <div class="ios-row-title">无边框</div>
+            <div style="font-size: 12px; color: var(--text-sub);">${curBor==='off'?'✓ 当前':''}</div>
           </div>
         </div>
       `;
