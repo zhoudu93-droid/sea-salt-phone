@@ -279,7 +279,7 @@
       touch-action: pan-x;
       overscroll-behavior-x: contain;
       overscroll-behavior-y: none;
-      scroll-snap-type: x mandatory;
+      scroll-snap-type: x proximity; /* mandatory 会在滑动中不断跟手指抢位造成抖动，proximity 只在靠近整页时才吸 */
       display: flex;
       scrollbar-width: none;
       position: relative;
@@ -4718,7 +4718,7 @@ function appToast(msg) {
         k = 1 - Math.pow(1 - k, 3);
         vp.scrollLeft = from + dist * k;
         if (k < 1) { vp._glideRAF = requestAnimationFrame(step); }
-        else { vp._glideRAF = null; vp.style.scrollSnapType = ''; }
+        else { vp._glideRAF = null; vp.scrollLeft = target; vp.style.scrollSnapType = ''; }
       }
       vp._glideRAF = requestAnimationFrame(step);
     }
@@ -4731,7 +4731,7 @@ function appToast(msg) {
     }
     vp.addEventListener('scroll', function() {
       clearTimeout(settleTimer);
-      settleTimer = setTimeout(enforceSnap, 180);
+      settleTimer = setTimeout(enforceSnap, 300);
     }, { passive: true });
     window.addEventListener('resize', function() {
       setTimeout(enforceSnap, 120);
@@ -4753,7 +4753,7 @@ function appToast(msg) {
       var dy = e.changedTouches[0].clientY - sy;
       var w = vp.offsetWidth || window.innerWidth || 390;
       // 有明确横向意图 → 强制吸附目标页（在页边滑不出去时也回到当前页）
-      if (Math.abs(dx) >= 38 && Math.abs(dx) >= Math.abs(dy) * 1.1) {
+      if (Math.abs(dx) >= 52 && Math.abs(dx) >= Math.abs(dy) * 1.35) {
         var startPage = Math.round(stLeft / w);
         var dt = Date.now() - stT;
         if (dt < 380 || Math.abs(dx) > w * 0.22) {
